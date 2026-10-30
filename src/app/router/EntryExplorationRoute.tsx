@@ -20,7 +20,7 @@ import { AppIconButton } from "@shared/ui/button";
 
 import closeIcon from "../../assets/icons/close.svg";
 
-import { GUIDE_MESSAGES_KO } from "./guideMessages";
+import { GUIDE_MESSAGES } from "./guideMessages";
 import { SEOUL_EDITION25_GUIDE_TOPIC_ID } from "./guideTopicLinks";
 
 import "./EntryExplorationRoute.css";
@@ -125,7 +125,7 @@ export function EntryExplorationRoute(): ReactElement {
       renderHelpPanel={(situation) => (
         <GuideHelpPanel
           help={guide}
-          messages={GUIDE_MESSAGES_KO}
+          messages={GUIDE_MESSAGES[locale]}
           situation={{ screen: "intro", ...situation }}
         />
       )}

@@ -1,5 +1,6 @@
 import { useEffect, useLayoutEffect, useRef, useState, type ReactElement } from "react";
 
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import {
   AppResponsivePanel,
   FLOATING_PANEL_SHEET_OPTIONS,
@@ -33,6 +34,7 @@ type GuideHelpPanelProps = {
 
 // 지도·장면을 덮지 않는 떠 있는 패널(modal=false). 닫기 버튼·Esc·패널 밖 누르기로 닫는다.
 export function GuideHelpPanel({ help, messages, situation }: GuideHelpPanelProps): ReactElement {
+  const helpMessages = useLocalizedMessages(GUIDE_HELP_MESSAGES);
   const [snapPoint, setSnapPoint] = useState<PanelSnapPoint | null>(SHEET_INITIAL_SNAP_POINT);
   const [wasOpen, setWasOpen] = useState(help.isOpen);
   if (help.isOpen !== wasOpen) {
@@ -69,7 +71,7 @@ export function GuideHelpPanel({ help, messages, situation }: GuideHelpPanelProp
     >
       <AppResponsivePanel.Content
         className="GuideHelpPanel"
-        title={GUIDE_HELP_MESSAGES.panelTitle}
+        title={helpMessages.panelTitle}
         width="var(--sg-detail-width)"
         showHandle
         // 머리글은 스크롤되지 않아 입력 칸이 늘 보인다. 모바일은 입력하면 시트를 올려 키보드에 가리지 않게 한다.
@@ -88,10 +90,7 @@ export function GuideHelpPanel({ help, messages, situation }: GuideHelpPanelProp
           onDecline={help.ai.decline}
           onTurnOn={help.ai.turnOn}
         />
-        <AppResponsivePanel.Body
-          className="GuideHelpBody"
-          aria-label={GUIDE_HELP_MESSAGES.panelBodyLabel}
-        >
+        <AppResponsivePanel.Body className="GuideHelpBody" aria-label={helpMessages.panelBodyLabel}>
           <div ref={contentRef} aria-live="polite">
             <GuideHelpContent
               view={help.view}

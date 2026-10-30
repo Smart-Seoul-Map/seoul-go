@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { AppBadge } from "@shared/ui/badge";
 import { AppTextButton } from "@shared/ui/button";
 import { AppHeading, AppText } from "@shared/ui/typography";
@@ -32,6 +33,7 @@ export function GuideHelpContent({
   messages,
   onRequest,
 }: GuideHelpContentProps): ReactElement {
+  const helpMessages = useLocalizedMessages(GUIDE_HELP_MESSAGES);
   const selectTopic = (topicId: GuideTopicId): void =>
     onRequest({ kind: "topic", topicId, via: "chip" });
   const showAll = (): void => onRequest({ kind: "all" });
@@ -42,7 +44,7 @@ export function GuideHelpContent({
       return (
         <div className="GuideHelpView">
           <AppText role="supporting" tone="muted">
-            {GUIDE_HELP_MESSAGES.chipsTitle}
+            {helpMessages.chipsTitle}
           </AppText>
           <GuideTopicChips topicIds={chipTopicIds} messages={messages} onSelect={selectTopic} />
           <GuideHelpActions onShowAll={showAll} />
@@ -59,7 +61,7 @@ export function GuideHelpContent({
           {view.alternativeTopicIds.length > 0 && (
             <>
               <AppText role="supporting" tone="muted">
-                {GUIDE_HELP_MESSAGES.alternativesTitle}
+                {helpMessages.alternativesTitle}
               </AppText>
               <GuideTopicChips
                 topicIds={view.alternativeTopicIds}
@@ -75,13 +77,13 @@ export function GuideHelpContent({
       // REQ-F-010: AI가 고르는 중(최대 5초). aria-live 영역 안이라 낭독된다.
       return (
         <div className="GuideHelpView">
-          <AppText>{GUIDE_HELP_MESSAGES.ai.finding}</AppText>
+          <AppText>{helpMessages.ai.finding}</AppText>
         </div>
       );
     case "unknown":
       return (
         <div className="GuideHelpView">
-          <AppText>{GUIDE_HELP_MESSAGES.unknown}</AppText>
+          <AppText>{helpMessages.unknown}</AppText>
           <GuideTopicChips topicIds={chipTopicIds} messages={messages} onSelect={selectTopic} />
           <GuideHelpActions onShowAll={showAll} />
         </div>
@@ -93,7 +95,7 @@ export function GuideHelpContent({
           {GUIDE_TOPIC_GROUPS.map((group) => (
             <section key={group.category} className="GuideHelpGroup">
               <AppHeading as="h3" size="sm">
-                {GUIDE_HELP_MESSAGES.categories[group.category]}
+                {helpMessages.categories[group.category]}
               </AppHeading>
               <GuideTopicChips
                 topicIds={group.topicIds}
@@ -114,6 +116,7 @@ type GuideTopicAnswerProps = {
 };
 
 function GuideTopicAnswer({ topicId, isFoundByAi, messages }: GuideTopicAnswerProps): ReactElement {
+  const helpMessages = useLocalizedMessages(GUIDE_HELP_MESSAGES);
   const topic = getGuideTopic(topicId);
 
   return (
@@ -122,7 +125,7 @@ function GuideTopicAnswer({ topicId, isFoundByAi, messages }: GuideTopicAnswerPr
       {isFoundByAi && (
         <div className="GuideHelpAnswerMeta">
           <AppBadge size="xs" tone="info" variant="weak">
-            {GUIDE_HELP_MESSAGES.ai.foundByAi}
+            {helpMessages.ai.foundByAi}
           </AppBadge>
         </div>
       )}
@@ -161,16 +164,18 @@ type GuideHelpActionsProps = {
 };
 
 function GuideHelpActions({ onShowHome, onShowAll }: GuideHelpActionsProps): ReactElement {
+  const helpMessages = useLocalizedMessages(GUIDE_HELP_MESSAGES);
+
   return (
     <div className="GuideHelpActions">
       {onShowHome && (
         <AppTextButton size="sm" variant="brand" onClick={onShowHome}>
-          {GUIDE_HELP_MESSAGES.showHome}
+          {helpMessages.showHome}
         </AppTextButton>
       )}
       {onShowAll && (
         <AppTextButton size="sm" variant="brand" onClick={onShowAll}>
-          {GUIDE_HELP_MESSAGES.showAll}
+          {helpMessages.showAll}
         </AppTextButton>
       )}
     </div>

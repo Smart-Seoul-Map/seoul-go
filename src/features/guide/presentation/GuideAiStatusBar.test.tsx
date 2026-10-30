@@ -3,10 +3,10 @@ import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
 import type { GuideAiStatus } from "../application/guideAiController";
-import { GUIDE_HELP_MESSAGES } from "../config/guideHelpMessages";
+import { GUIDE_HELP_MESSAGES_KO } from "../config/guideHelpMessages.ko";
 import { GuideAiStatusBar } from "./GuideAiStatusBar";
 
-const MESSAGES = GUIDE_HELP_MESSAGES.ai;
+const MESSAGES = GUIDE_HELP_MESSAGES_KO.ai;
 
 function renderStatusBar(status: GuideAiStatus) {
   const handlers = { onAccept: vi.fn(), onDecline: vi.fn(), onTurnOn: vi.fn() };

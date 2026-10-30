@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { AppButton, AppTextButton } from "@shared/ui/button";
 import { AppCaption, AppText } from "@shared/ui/typography";
 
@@ -7,8 +8,6 @@ import type { GuideAiStatus } from "../application/guideAiController";
 import { GUIDE_HELP_MESSAGES } from "../config/guideHelpMessages";
 
 import "./guide-help.css";
-
-const MESSAGES = GUIDE_HELP_MESSAGES.ai;
 
 type GuideAiStatusBarProps = {
   status: GuideAiStatus;
@@ -24,19 +23,21 @@ export function GuideAiStatusBar({
   onDecline,
   onTurnOn,
 }: GuideAiStatusBarProps): ReactElement | null {
+  const messages = useLocalizedMessages(GUIDE_HELP_MESSAGES).ai;
+
   switch (status.kind) {
     case "offer":
       return (
-        <section className="GuideAiStatusBar" aria-label={MESSAGES.offerTitle}>
-          <AppText>{MESSAGES.offerBody}</AppText>
-          <AppCaption>{MESSAGES.offerNote}</AppCaption>
+        <section className="GuideAiStatusBar" aria-label={messages.offerTitle}>
+          <AppText>{messages.offerBody}</AppText>
+          <AppCaption>{messages.offerNote}</AppCaption>
           <div className="GuideAiStatusBarActions">
             {/* 이 클릭 처리 안에서 바로 create()가 불린다(요구 4) */}
             <AppButton size="sm" variant="primary" onClick={onAccept}>
-              {MESSAGES.accept}
+              {messages.accept}
             </AppButton>
             <AppTextButton size="sm" onClick={onDecline}>
-              {MESSAGES.decline}
+              {messages.decline}
             </AppTextButton>
           </div>
         </section>
@@ -44,13 +45,13 @@ export function GuideAiStatusBar({
     case "downloading":
       return (
         <div className="GuideAiStatusBar">
-          <AppCaption>{formatDownloadLabel(status.progress)}</AppCaption>
+          <AppCaption>{formatDownloadLabel(messages.downloading, status.progress)}</AppCaption>
           {/* value가 없으면 진행 정도를 모르는 막대로 그린다 */}
           <progress
             className="GuideAiProgress"
             max={1}
             value={status.progress ?? undefined}
-            aria-label={MESSAGES.downloading}
+            aria-label={messages.downloading}
           />
         </div>
       );
@@ -58,7 +59,7 @@ export function GuideAiStatusBar({
       return (
         <div className="GuideAiStatusBar">
           <AppTextButton size="sm" variant="brand" onClick={onTurnOn}>
-            {MESSAGES.turnOn}
+            {messages.turnOn}
           </AppTextButton>
         </div>
       );
@@ -70,8 +71,6 @@ export function GuideAiStatusBar({
   }
 }
 
-function formatDownloadLabel(progress: number | null): string {
-  return progress === null
-    ? MESSAGES.downloading
-    : `${MESSAGES.downloading} ${Math.round(progress * 100)}%`;
+function formatDownloadLabel(label: string, progress: number | null): string {
+  return progress === null ? label : `${label} ${Math.round(progress * 100)}%`;
 }

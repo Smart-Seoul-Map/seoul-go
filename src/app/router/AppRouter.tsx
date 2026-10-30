@@ -38,7 +38,7 @@ import { EntryExplorationRoute } from "./EntryExplorationRoute";
 import { ExplorationPlacePanel } from "./ExplorationPlacePanel";
 import { useLinkedPlaceExploration } from "./useLinkedPlaceExploration";
 import { ExplorationMapNotice } from "./ExplorationMapNotice";
-import { GUIDE_MESSAGES_KO } from "./guideMessages";
+import { GUIDE_MESSAGES } from "./guideMessages";
 import {
   SEOUL_EDITION25_GUIDE_TOPIC_ID,
   findThemeGuideTopicId,
@@ -156,7 +156,11 @@ function DistrictExplorationRouteContent({
         )}
         themeProgressItems={themeProgressItems}
       />
-      <GuideHelpPanel help={guide} messages={GUIDE_MESSAGES_KO} situation={MAP_GUIDE_SITUATION} />
+      <GuideHelpPanel
+        help={guide}
+        messages={GUIDE_MESSAGES[locale]}
+        situation={MAP_GUIDE_SITUATION}
+      />
     </>
   );
 }

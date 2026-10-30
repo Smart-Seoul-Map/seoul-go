@@ -2,7 +2,7 @@ import { Buffer } from "node:buffer";
 import { expect, test, type Page } from "@playwright/test";
 
 import { ENTRY_MESSAGES_KO } from "../../src/features/entry-exploration/config/entryMessages.ko";
-import { GUIDE_HELP_MESSAGES } from "../../src/features/guide/config/guideHelpMessages";
+import { GUIDE_HELP_MESSAGES_KO } from "../../src/features/guide/config/guideHelpMessages.ko";
 import { GUIDE_OWN_MESSAGES_KO } from "../../src/features/guide/config/guideMessages.ko";
 import {
   approachIntroPlace,
@@ -144,7 +144,7 @@ async function startIntroExploration(page: Page): Promise<void> {
 }
 
 function helpPanel(page: Page) {
-  return page.getByRole("dialog", { name: GUIDE_HELP_MESSAGES.panelTitle, exact: true });
+  return page.getByRole("dialog", { name: GUIDE_HELP_MESSAGES_KO.panelTitle, exact: true });
 }
 
 async function expectHelpAnswer(page: Page, question: string, answer: string): Promise<void> {
@@ -230,7 +230,7 @@ test.describe("메인지도", () => {
     const callout = page.locator(".ExplorationMapCallout");
     await expect(callout).toHaveAttribute("data-open", "true");
     const entryInput = page.getByRole("textbox", {
-      name: GUIDE_HELP_MESSAGES.inputLabel,
+      name: GUIDE_HELP_MESSAGES_KO.inputLabel,
       exact: true,
     });
 
@@ -246,7 +246,7 @@ test.describe("메인지도", () => {
     await entryInput.press("Enter");
 
     await expect(
-      helpPanel(page).getByText(GUIDE_HELP_MESSAGES.unknown, { exact: true })
+      helpPanel(page).getByText(GUIDE_HELP_MESSAGES_KO.unknown, { exact: true })
     ).toBeVisible();
     await expect(callout).toHaveAttribute("data-open", "true");
 
@@ -263,7 +263,7 @@ test.describe("메인지도", () => {
     await mockMainMap(page);
     await openMainMap(page);
     const openButton = page.getByRole("button", {
-      name: GUIDE_HELP_MESSAGES.openButton,
+      name: GUIDE_HELP_MESSAGES_KO.openButton,
       exact: true,
     });
     const panel = helpPanel(page);
@@ -298,12 +298,14 @@ test.describe("메인지도 모바일 390×844 (눈 확인 보조)", () => {
     await openMainMap(page);
 
     await expect(page.locator('.GuideQuestionForm[data-variant="entry"]')).toBeHidden();
-    await page.getByRole("button", { name: GUIDE_HELP_MESSAGES.openButton, exact: true }).click();
+    await page
+      .getByRole("button", { name: GUIDE_HELP_MESSAGES_KO.openButton, exact: true })
+      .click();
 
     const panel = helpPanel(page);
     await expect(panel).toHaveAttribute("data-presentation", "bottom-sheet");
     const fontSize = await panel
-      .getByRole("textbox", { name: GUIDE_HELP_MESSAGES.inputLabel, exact: true })
+      .getByRole("textbox", { name: GUIDE_HELP_MESSAGES_KO.inputLabel, exact: true })
       .evaluate((input) => parseFloat(getComputedStyle(input).fontSize));
     expect(fontSize).toBeGreaterThanOrEqual(16);
   });

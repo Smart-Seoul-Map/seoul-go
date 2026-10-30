@@ -1,5 +1,6 @@
 import { useState, type ReactElement, type SubmitEvent } from "react";
 
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { AppButton } from "@shared/ui/button";
 
 import { GUIDE_HELP_MESSAGES } from "../config/guideHelpMessages";
@@ -20,6 +21,7 @@ export function GuideQuestionForm({
   onAsk,
   onInputFocus,
 }: GuideQuestionFormProps): ReactElement {
+  const messages = useLocalizedMessages(GUIDE_HELP_MESSAGES);
   const [question, setQuestion] = useState("");
   const canSubmit = question.trim().length > 0;
 
@@ -43,13 +45,13 @@ export function GuideQuestionForm({
         maxLength={GUIDE_QUESTION_MAX_LENGTH}
         enterKeyHint="send"
         autoComplete="off"
-        aria-label={GUIDE_HELP_MESSAGES.inputLabel}
-        placeholder={GUIDE_HELP_MESSAGES.inputPlaceholder}
+        aria-label={messages.inputLabel}
+        placeholder={messages.inputPlaceholder}
         onChange={(event) => setQuestion(event.target.value)}
         onFocus={onInputFocus}
       />
       <AppButton type="submit" size="sm" variant="primary" disabled={!canSubmit}>
-        {GUIDE_HELP_MESSAGES.submit}
+        {messages.submit}
       </AppButton>
     </form>
   );

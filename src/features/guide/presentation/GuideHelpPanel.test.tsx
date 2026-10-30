@@ -5,7 +5,7 @@ import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import { createGuideAiController, type GuideAiController } from "../application/guideAiController";
 import { useGuideHelp } from "../application/useGuideHelp";
-import { GUIDE_HELP_MESSAGES } from "../config/guideHelpMessages";
+import { GUIDE_HELP_MESSAGES_KO } from "../config/guideHelpMessages.ko";
 import { createGuideMessagesKo } from "../config/guideMessages.ko";
 import { GUIDE_TOPICS } from "../config/guideTopics";
 import type { GuideSituation } from "../domain/guideChips";
@@ -41,7 +41,7 @@ const INTRO_WITHOUT_NUMBERS: GuideSituation = {
   isDartBlockedRecently: false,
 };
 const SEOUL_EDITION25_HELP_LABEL = "서울에디션25 도움말";
-const AI_MESSAGES = GUIDE_HELP_MESSAGES.ai;
+const AI_MESSAGES = GUIDE_HELP_MESSAGES_KO.ai;
 
 type GuideHelpHarnessProps = { situation: GuideSituation; aiController: GuideAiController };
 
@@ -70,9 +70,9 @@ function GuideHelpHarness({ situation, aiController }: GuideHelpHarnessProps): R
 
 function openHelpPanel(situation: GuideSituation = INTRO_WITHOUT_NUMBERS): HTMLElement {
   render(<GuideHelpHarness situation={situation} aiController={createGuideAiController()} />);
-  fireEvent.click(screen.getByRole("button", { name: GUIDE_HELP_MESSAGES.openButton }));
+  fireEvent.click(screen.getByRole("button", { name: GUIDE_HELP_MESSAGES_KO.openButton }));
 
-  return screen.getByRole("dialog", { name: GUIDE_HELP_MESSAGES.panelTitle });
+  return screen.getByRole("dialog", { name: GUIDE_HELP_MESSAGES_KO.panelTitle });
 }
 
 // 패널을 열면 AI 상태를 확인한다(요구 1). 가짜 API의 응답까지 기다린 뒤 패널을 돌려준다.
@@ -99,10 +99,11 @@ function getChipNames(panel: HTMLElement): string[] {
 }
 
 function askInPanel(panel: HTMLElement, question: string): void {
-  fireEvent.change(within(panel).getByRole("textbox", { name: GUIDE_HELP_MESSAGES.inputLabel }), {
-    target: { value: question },
-  });
-  fireEvent.click(within(panel).getByRole("button", { name: GUIDE_HELP_MESSAGES.submit }));
+  fireEvent.change(
+    within(panel).getByRole("textbox", { name: GUIDE_HELP_MESSAGES_KO.inputLabel }),
+    { target: { value: question } }
+  );
+  fireEvent.click(within(panel).getByRole("button", { name: GUIDE_HELP_MESSAGES_KO.submit }));
 }
 
 afterEach(() => {
@@ -127,7 +128,9 @@ describe("GuideHelpPanel", () => {
     expect(panel).not.toHaveAttribute("aria-modal");
     expect(chips[0]).toBe("번호는 어떻게 받나요?");
     expect(chips.length).toBeLessThanOrEqual(4);
-    expect(within(panel).getByRole("button", { name: GUIDE_HELP_MESSAGES.showAll })).toBeVisible();
+    expect(
+      within(panel).getByRole("button", { name: GUIDE_HELP_MESSAGES_KO.showAll })
+    ).toBeVisible();
     expect(trackMock).not.toHaveBeenCalled();
   });
 
@@ -144,7 +147,7 @@ describe("GuideHelpPanel", () => {
   test("'전체 보기'는 사용법·개념·테마로 나눠 모든 주제를 보여 준다", () => {
     const panel = openHelpPanel();
 
-    fireEvent.click(within(panel).getByRole("button", { name: GUIDE_HELP_MESSAGES.showAll }));
+    fireEvent.click(within(panel).getByRole("button", { name: GUIDE_HELP_MESSAGES_KO.showAll }));
 
     expect(
       within(panel)
@@ -154,7 +157,9 @@ describe("GuideHelpPanel", () => {
     const chips = getChipNames(panel);
     expect(chips).toHaveLength(GUIDE_TOPICS.length);
     expect([...chips].sort()).toEqual(GUIDE_TOPICS.map((topic) => MESSAGES[topic.question]).sort());
-    expect(within(panel).getByRole("button", { name: GUIDE_HELP_MESSAGES.showHome })).toBeVisible();
+    expect(
+      within(panel).getByRole("button", { name: GUIDE_HELP_MESSAGES_KO.showHome })
+    ).toBeVisible();
   });
 
   test("칩을 누르면 그 주제의 질문과 사전의 답 문구를 그대로 보여 준다", () => {
@@ -176,7 +181,7 @@ describe("GuideHelpPanel", () => {
   test("외부 문구 키의 답은 넘겨받은 사전 문구로 보여 준다", () => {
     const panel = openHelpPanel();
 
-    fireEvent.click(within(panel).getByRole("button", { name: GUIDE_HELP_MESSAGES.showAll }));
+    fireEvent.click(within(panel).getByRole("button", { name: GUIDE_HELP_MESSAGES_KO.showAll }));
     fireEvent.click(within(panel).getByRole("button", { name: MESSAGES["asset.hanok.question"] }));
 
     expect(within(panel).getByText("테스트용 한옥체험 답")).toBeVisible();
@@ -187,11 +192,11 @@ describe("GuideHelpPanel", () => {
 
     askInPanel(panel, "오늘 점심 뭐 먹지");
 
-    expect(within(panel).getByText(GUIDE_HELP_MESSAGES.unknown)).toBeVisible();
+    expect(within(panel).getByText(GUIDE_HELP_MESSAGES_KO.unknown)).toBeVisible();
     expect(getChipNames(panel)[0]).toBe("번호는 어떻게 받나요?");
     expect(panel).not.toHaveTextContent("오늘 점심");
     expect(
-      within(panel).getByRole("textbox", { name: GUIDE_HELP_MESSAGES.inputLabel })
+      within(panel).getByRole("textbox", { name: GUIDE_HELP_MESSAGES_KO.inputLabel })
     ).toHaveValue("");
     expect(trackMock).toHaveBeenCalledExactlyOnceWith({
       name: "guide_topic_other",
@@ -207,7 +212,7 @@ describe("GuideHelpPanel", () => {
     expect(
       within(panel).getByRole("heading", { level: 3, name: MESSAGES["usage.stamps.question"] })
     ).toBeVisible();
-    expect(within(panel).getByText(GUIDE_HELP_MESSAGES.alternativesTitle)).toBeVisible();
+    expect(within(panel).getByText(GUIDE_HELP_MESSAGES_KO.alternativesTitle)).toBeVisible();
     expect(getChipNames(panel)).toEqual([
       MESSAGES["usage.course.question"],
       MESSAGES["usage.nearby.question"],
@@ -239,9 +244,9 @@ describe("GuideHelpPanel", () => {
     const panel = openHelpPanel();
 
     fireEvent.pointerDown(
-      within(panel).getByRole("heading", { level: 2, name: GUIDE_HELP_MESSAGES.panelTitle })
+      within(panel).getByRole("heading", { level: 2, name: GUIDE_HELP_MESSAGES_KO.panelTitle })
     );
-    fireEvent.pointerDown(screen.getByRole("button", { name: GUIDE_HELP_MESSAGES.openButton }));
+    fireEvent.pointerDown(screen.getByRole("button", { name: GUIDE_HELP_MESSAGES_KO.openButton }));
     fireEvent.pointerDown(screen.getByRole("button", { name: SEOUL_EDITION25_HELP_LABEL }));
     expect(panel).toHaveAttribute("data-state", "open");
 
@@ -273,12 +278,14 @@ describe("GuideHelpPanel", () => {
 
   test("입력창은 100자까지만 받고 공백만 있으면 보낼 수 없다", () => {
     const panel = openHelpPanel();
-    const input = within(panel).getByRole("textbox", { name: GUIDE_HELP_MESSAGES.inputLabel });
+    const input = within(panel).getByRole("textbox", { name: GUIDE_HELP_MESSAGES_KO.inputLabel });
 
     expect(input).toHaveAttribute("maxlength", String(GUIDE_QUESTION_MAX_LENGTH));
     fireEvent.change(input, { target: { value: "   " } });
 
-    expect(within(panel).getByRole("button", { name: GUIDE_HELP_MESSAGES.submit })).toBeDisabled();
+    expect(
+      within(panel).getByRole("button", { name: GUIDE_HELP_MESSAGES_KO.submit })
+    ).toBeDisabled();
   });
 });
 

@@ -2,7 +2,7 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
 
-import { GUIDE_HELP_MESSAGES } from "../config/guideHelpMessages";
+import { GUIDE_HELP_MESSAGES_KO } from "../config/guideHelpMessages.ko";
 import { GUIDE_QUESTION_MAX_LENGTH } from "../domain/guideKeywordSearch";
 import { GuideHelpEntry } from "./GuideHelpEntry";
 
@@ -12,7 +12,7 @@ function renderEntry() {
   const onOpen = vi.fn();
   const onAsk = vi.fn();
   render(<GuideHelpEntry onOpen={onOpen} onAsk={onAsk} />);
-  const input = screen.getByRole("textbox", { name: GUIDE_HELP_MESSAGES.inputLabel });
+  const input = screen.getByRole("textbox", { name: GUIDE_HELP_MESSAGES_KO.inputLabel });
 
   return { onOpen, onAsk, input, form: input.closest("form")! };
 }
@@ -20,7 +20,7 @@ function renderEntry() {
 test("말풍선 아이콘을 누르면 패널을 연다", () => {
   const { onOpen, onAsk } = renderEntry();
 
-  fireEvent.click(screen.getByRole("button", { name: GUIDE_HELP_MESSAGES.openButton }));
+  fireEvent.click(screen.getByRole("button", { name: GUIDE_HELP_MESSAGES_KO.openButton }));
 
   expect(onOpen).toHaveBeenCalledOnce();
   expect(onAsk).not.toHaveBeenCalled();
@@ -42,7 +42,7 @@ test("보내기 버튼으로도 보낸다", () => {
   const { onAsk, input } = renderEntry();
 
   fireEvent.change(input, { target: { value: "서울에디션이 뭐야" } });
-  fireEvent.click(screen.getByRole("button", { name: GUIDE_HELP_MESSAGES.submit }));
+  fireEvent.click(screen.getByRole("button", { name: GUIDE_HELP_MESSAGES_KO.submit }));
 
   expect(onAsk).toHaveBeenCalledExactlyOnceWith("서울에디션이 뭐야");
   expect(input).toHaveValue("");
@@ -52,7 +52,7 @@ test("공백만 있으면 보내지 않는다", () => {
   const { onAsk, input, form } = renderEntry();
 
   fireEvent.change(input, { target: { value: "   " } });
-  expect(screen.getByRole("button", { name: GUIDE_HELP_MESSAGES.submit })).toBeDisabled();
+  expect(screen.getByRole("button", { name: GUIDE_HELP_MESSAGES_KO.submit })).toBeDisabled();
   fireEvent.submit(form);
 
   expect(onAsk).not.toHaveBeenCalled();

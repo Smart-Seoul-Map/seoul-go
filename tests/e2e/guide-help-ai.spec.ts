@@ -1,6 +1,6 @@
 import { expect, test } from "@playwright/test";
 
-import { GUIDE_HELP_MESSAGES } from "../../src/features/guide/config/guideHelpMessages";
+import { GUIDE_HELP_MESSAGES_KO } from "../../src/features/guide/config/guideHelpMessages.ko";
 import { GUIDE_OWN_MESSAGES_KO } from "../../src/features/guide/config/guideMessages.ko";
 import { mockIntroEdition, startIntro } from "./helpers/introEdition";
 
@@ -44,11 +44,11 @@ test("Prompt API를 쓰지 않는 브라우저에서 도움말은 검색어 찾�
   // 인트로 이동이 끝나기 전에는 장면이 입력을 막는다.
   await expect(scene).not.toHaveAttribute("aria-busy", "true", { timeout: 45_000 });
 
-  const input = page.getByRole("textbox", { name: GUIDE_HELP_MESSAGES.inputLabel, exact: true });
+  const input = page.getByRole("textbox", { name: GUIDE_HELP_MESSAGES_KO.inputLabel, exact: true });
   await input.fill("다트가 안 돼");
   await input.press("Enter");
 
-  const panel = page.getByRole("dialog", { name: GUIDE_HELP_MESSAGES.panelTitle, exact: true });
+  const panel = page.getByRole("dialog", { name: GUIDE_HELP_MESSAGES_KO.panelTitle, exact: true });
   await expect(
     panel.getByRole("heading", {
       level: 3,
@@ -56,12 +56,14 @@ test("Prompt API를 쓰지 않는 브라우저에서 도움말은 검색어 찾�
       exact: true,
     })
   ).toBeVisible();
-  await expect(panel.getByText(GUIDE_HELP_MESSAGES.ai.foundByAi, { exact: true })).toHaveCount(0);
+  await expect(panel.getByText(GUIDE_HELP_MESSAGES_KO.ai.foundByAi, { exact: true })).toHaveCount(
+    0
+  );
   await expect(
-    panel.getByRole("button", { name: GUIDE_HELP_MESSAGES.ai.accept, exact: true })
+    panel.getByRole("button", { name: GUIDE_HELP_MESSAGES_KO.ai.accept, exact: true })
   ).toHaveCount(0);
   await expect(
-    panel.getByRole("button", { name: GUIDE_HELP_MESSAGES.ai.turnOn, exact: true })
+    panel.getByRole("button", { name: GUIDE_HELP_MESSAGES_KO.ai.turnOn, exact: true })
   ).toHaveCount(0);
   await expect(panel.getByRole("progressbar")).toHaveCount(0);
   expect(await page.evaluate(() => (window as unknown as GuideAiCallLog).__guideAiCalls)).toEqual(
