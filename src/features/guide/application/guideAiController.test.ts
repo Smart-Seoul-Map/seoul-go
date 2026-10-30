@@ -1,4 +1,4 @@
-import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, test, vi, type MockInstance } from "vitest";
 
 import { GUIDE_AI_CORE_OPTIONS, GUIDE_AI_TIMEOUT_MS } from "../config/guideAiConfig";
 import { GUIDE_TOPICS, GUIDE_TOPIC_IDS } from "../config/guideTopics";
@@ -413,5 +413,138 @@ describe("guideAiController.findTopicId", () => {
       controller.findTopicId("코스 순서 바꾸기", null, new AbortController().signal)
     ).resolves.toBe("usage.course");
     expectEveryCloneDestroyed(fake, 1);
+  });
+});
+
+describe("guideAiController.findTopicId 개발 콘솔 기록", () => {
+  // 원문이 기록에 들어가는지 찾기 쉽게 주제와 관계없는 표시 글자를 붙였다.
+  const QUESTION = "밤에 가면 예쁜 곳 표시는 뭐야 비밀문장N3";
+  // 질문 하나의 결과. prepare()가 남기는 availability·session-ready·session-error는 세지 않는다.
+  const RESULT_KINDS = ["skipped", "aborted", "timeout", "error", "topic", "other", "invalid"];
+  const PROMPT_TIMING = {
+    sessionMs: expect.any(Number),
+    cloneMs: expect.any(Number),
+    promptMs: expect.any(Number),
+    ms: expect.any(Number),
+  };
+  let consoleInfo: MockInstance<typeof console.info>;
+
+  beforeEach(() => {
+    vi.stubEnv("DEV", true); // 개발 빌드에서만 남긴다
+    consoleInfo = vi.spyOn(console, "info").mockImplementation(() => {});
+  });
+
+  afterEach(() => {
+    consoleInfo.mockRestore();
+  });
+
+  // 결과 기록은 정확히 한 줄이고, 어느 기록에도 질문 원문이 없다.
+  function expectOneResultLog(kind: string, detail: Record<string, unknown>): void {
+    const calls: unknown[][] = consoleInfo.mock.calls;
+    const results = calls.filter(([, logged]) => RESULT_KINDS.includes(String(logged)));
+
+    expect(results).toEqual([["[guide-ai]", kind, detail]]);
+    expect(JSON.stringify(calls)).not.toContain(QUESTION);
+  }
+
+  test("AI를 쓸 상태가 아니면 skipped와 그때 상태를 남긴다", async () => {
+    const { controller } = setUp(); // prepare() 전이라 off
+
+    await controller.findTopicId(QUESTION, null, new AbortController().signal);
+
+    expectOneResultLog("skipped", { status: "off" });
+  });
+
+  test("확인 중에 물었는데 기다린 기본 세션이 없으면(downloadable) skipped와 끝난 뒤 상태를 남긴다", async () => {
+    const { controller } = setUp({ availability: "downloadable" });
+    controller.prepare();
+    expect(controller.getStatus()).toEqual({ kind: "checking" });
+
+    await controller.findTopicId(QUESTION, null, new AbortController().signal);
+
+    expectOneResultLog("skipped", { status: "offer" });
+  });
+
+  test("이미 멈춘 signal이면 aborted {ms: 0}을 남긴다", async () => {
+    const { controller } = await setUpReady();
+    const caller = new AbortController();
+    caller.abort();
+
+    await controller.findTopicId(QUESTION, null, caller.signal);
+
+    expectOneResultLog("aborted", { ms: 0 });
+  });
+
+  test("묻는 중에 부른 쪽이 멈추면 timeout이 아니라 aborted와 단계별 시간을 남긴다", async () => {
+    const { controller } = await setUpReady({ respond: NEVER_ANSWERS });
+    const caller = new AbortController();
+
+    const topicId = controller.findTopicId(QUESTION, null, caller.signal);
+    await flushPromises(); // clone을 만들고 prompt()를 기다리는 중
+    caller.abort();
+    await topicId;
+
+    expectOneResultLog("aborted", PROMPT_TIMING);
+  });
+
+  test("기본 세션을 기다리다 5초가 넘으면 timeout stage session을 남긴다", async () => {
+    const { controller } = setUp({ holdCreate: true });
+    controller.prepare();
+    await flushPromises();
+    expect(controller.getStatus()).toEqual({ kind: "preparing" });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+    const topicId = controller.findTopicId(QUESTION, null, new AbortController().signal);
+    await vi.advanceTimersByTimeAsync(GUIDE_AI_TIMEOUT_MS);
+    await topicId;
+
+    expectOneResultLog("timeout", { stage: "session", ms: expect.any(Number) });
+  });
+
+  test("답을 기다리다 5초가 넘으면 timeout stage prompt와 단계별 시간을 남긴다", async () => {
+    const { controller } = await setUpReady({ respond: NEVER_ANSWERS });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+    const topicId = controller.findTopicId(QUESTION, null, new AbortController().signal);
+    await vi.advanceTimersByTimeAsync(GUIDE_AI_TIMEOUT_MS);
+    await topicId;
+
+    expectOneResultLog("timeout", { stage: "prompt", ...PROMPT_TIMING });
+  });
+
+  test("prompt()가 실패하면 error와 stage·오류 이름·메시지를 남긴다", async () => {
+    const { controller } = await setUpReady({
+      respond: () => Promise.reject(new Error("model crashed")),
+    });
+
+    await controller.findTopicId(QUESTION, null, new AbortController().signal);
+
+    expectOneResultLog("error", {
+      stage: "prompt",
+      name: "Error",
+      message: "model crashed",
+      ...PROMPT_TIMING,
+    });
+  });
+
+  test("AI가 목록 안 주제를 고르면 topic과 topicId·응답 원문을 남긴다", async () => {
+    const raw = '{"topic":"usage.stamps"}';
+    const { controller } = await setUpReady({ respond: () => raw });
+
+    await controller.findTopicId(QUESTION, null, new AbortController().signal);
+
+    expectOneResultLog("topic", { topicId: "usage.stamps", raw, ...PROMPT_TIMING });
+  });
+
+  test.each([
+    ['"other" → other', '{"topic":"other"}', "other"],
+    ["목록 밖 id → invalid", '{"topic":"usage.unknown"}', "invalid"],
+    ["깨진 JSON → invalid", "not json", "invalid"],
+  ])("%s, 응답 원문을 함께 남긴다", async (_name, raw, kind) => {
+    const { controller } = await setUpReady({ respond: () => raw });
+
+    await controller.findTopicId(QUESTION, null, new AbortController().signal);
+
+    expectOneResultLog(kind, { raw, ...PROMPT_TIMING });
   });
 });

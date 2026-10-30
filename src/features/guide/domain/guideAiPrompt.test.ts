@@ -5,6 +5,7 @@ import { GUIDE_TOPICS, GUIDE_TOPIC_IDS } from "../config/guideTopics";
 import {
   buildGuideAiQuestionPrompt,
   buildGuideAiSystemPrompt,
+  classifyGuideAiAnswer,
   createGuideAiResponseSchema,
   parseGuideAiTopicId,
 } from "./guideAiPrompt";
@@ -83,6 +84,19 @@ describe("createGuideAiResponseSchema", () => {
       required: ["topic"],
       additionalProperties: false,
     });
+  });
+});
+
+describe("classifyGuideAiAnswer", () => {
+  test.each([
+    ["목록 안 id → topic", '{"topic":"usage.stamps"}', { kind: "topic", id: "usage.stamps" }],
+    ['"other" → other', '{"topic":"other"}', { kind: "other" }],
+    ["목록 밖 id → invalid", '{"topic":"usage.unknown"}', { kind: "invalid" }],
+    ["깨진 JSON → invalid", "not json", { kind: "invalid" }],
+    ["topic 없는 객체 → invalid", "{}", { kind: "invalid" }],
+    ["null → invalid", "null", { kind: "invalid" }],
+  ])("%s", (_name, raw, expected) => {
+    expect(classifyGuideAiAnswer(raw, GUIDE_TOPIC_IDS)).toEqual(expected);
   });
 });
 

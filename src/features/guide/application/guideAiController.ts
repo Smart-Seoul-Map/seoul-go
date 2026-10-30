@@ -22,10 +22,16 @@ import {
 import {
   buildGuideAiQuestionPrompt,
   buildGuideAiSystemPrompt,
+  classifyGuideAiAnswer,
   createGuideAiResponseSchema,
-  parseGuideAiTopicId,
 } from "../domain/guideAiPrompt";
 import type { GuideSituation } from "../domain/guideChips";
+import {
+  describeGuideAiError,
+  logGuideAi,
+  type GuideAiStage,
+  type GuideAiSteps,
+} from "./guideAiDebugLog";
 
 export type GuideAiStatus =
   | { kind: "off" } // AI 화면 없음: 꺼짐·크롬 아님·API 없음·unavailable·오류
@@ -59,6 +65,7 @@ export function createGuideAiController() {
 
   function report(consent: GuideAiConsent = readGuideAiConsent()): void {
     track({ name: "guide_ai_status", availability, consent });
+    logGuideAi({ kind: "availability", value: availability, consent });
   }
 
   // 패널을 열 때 부른다(요구 1). 페이지에서 처음 한 번만 확인한다. 꺼져 있으면 LanguageModel을 건드리지 않는다.
@@ -101,6 +108,7 @@ export function createGuideAiController() {
     isDownloading: boolean
   ): Promise<LanguageModelSession | null> {
     setStatus(isDownloading ? { kind: "downloading", progress: null } : { kind: "preparing" });
+    const startedAt = performance.now();
     // Promise 실행 함수는 바로 돌아서 create()가 이 자리에서 불린다. create()가 바로 throw해도 거부로 받는다.
     const creating = new Promise<LanguageModelSession>((resolve) =>
       resolve(
@@ -116,10 +124,12 @@ export function createGuideAiController() {
       (session) => {
         baseSession = session;
         setStatus({ kind: "ready" });
+        logGuideAi({ kind: "session-ready", ms: elapsedMs(startedAt) });
         return session;
       },
-      () => {
+      (error: unknown) => {
         setStatus(OFF); // 오류 화면 없이 검색어 찾기만 쓴다
+        logGuideAi({ kind: "session-error", ...describeGuideAiError(error) });
         return null;
       }
     );
@@ -163,7 +173,18 @@ export function createGuideAiController() {
     situation: GuideSituation | null,
     signal: AbortSignal
   ): Promise<GuideTopicId | null> {
-    if (!canFindTopic() || signal.aborted) return null;
+    // 개발 콘솔 기록(logGuideAi)은 질문마다 결과 하나만 남긴다.
+    if (!canFindTopic()) {
+      logGuideAi({ kind: "skipped", status: status.kind });
+      return null;
+    }
+    if (signal.aborted) {
+      logGuideAi({ kind: "aborted", ms: 0 });
+      return null;
+    }
+    const startedAt = performance.now();
+    const steps: GuideAiSteps = {};
+    let stage: GuideAiStage = "session";
     const attempt = new AbortController();
     const abortAttempt = (): void => attempt.abort(signal.reason);
     const timer = setTimeout(
@@ -173,9 +194,28 @@ export function createGuideAiController() {
     signal.addEventListener("abort", abortAttempt, { once: true });
     try {
       const base = baseSession ?? (await untilAborted(pendingBaseSession, attempt.signal));
+      steps.sessionMs = elapsedMs(startedAt);
+      if (!base) {
+        logGuideAi({ kind: "skipped", status: status.kind });
+        return null;
+      }
+      stage = "prompt";
+      const raw = await promptAnswer(base, question, situation, attempt.signal, steps);
+      const answer = classifyGuideAiAnswer(raw, GUIDE_TOPIC_IDS);
+      const timing = { ...steps, ms: elapsedMs(startedAt) };
+      logGuideAi(
+        answer.kind === "topic"
+          ? { kind: "topic", topicId: answer.id, raw, ...timing }
+          : { kind: answer.kind, raw, ...timing }
+      );
 
-      return base ? await promptTopicId(base, question, situation, attempt.signal) : null;
-    } catch {
+      return answer.kind === "topic" ? answer.id : null;
+    } catch (error) {
+      const timing = { ...steps, ms: elapsedMs(startedAt) };
+      // 밖에서 멈춘 것(새 질문·닫기)을 먼저 본다. 아니면서 attempt가 멈췄으면 5초 타이머다.
+      if (signal.aborted) logGuideAi({ kind: "aborted", ...timing });
+      else if (attempt.signal.aborted) logGuideAi({ kind: "timeout", stage, ...timing });
+      else logGuideAi({ kind: "error", stage, ...describeGuideAiError(error), ...timing });
       return null;
     } finally {
       clearTimeout(timer);
@@ -215,23 +255,31 @@ async function readAvailability(model: LanguageModelStatic): Promise<LanguageMod
 }
 
 // 질문마다 기본 세션을 clone()해서 묻고, 결과와 관계없이 바로 destroy()한다(요구 10·11).
-async function promptTopicId(
+// 모델 응답 원문(JSON)을 돌려주고, clone·prompt에 걸린 시간을 steps에 적는다.
+async function promptAnswer(
   base: LanguageModelSession,
   question: string,
   situation: GuideSituation | null,
-  signal: AbortSignal
-): Promise<GuideTopicId | null> {
+  signal: AbortSignal,
+  steps: GuideAiSteps
+): Promise<string> {
+  const cloneStartedAt = performance.now();
   const session = await base.clone({ signal });
+  steps.cloneMs = elapsedMs(cloneStartedAt);
+  const promptStartedAt = performance.now();
   try {
-    const answer = await session.prompt(buildGuideAiQuestionPrompt(question, situation), {
+    return await session.prompt(buildGuideAiQuestionPrompt(question, situation), {
       responseConstraint: RESPONSE_SCHEMA,
       signal,
     });
-
-    return parseGuideAiTopicId(answer, GUIDE_TOPIC_IDS);
   } finally {
+    steps.promptMs = elapsedMs(promptStartedAt);
     session.destroy();
   }
+}
+
+function elapsedMs(startedAt: number): number {
+  return Math.round(performance.now() - startedAt);
 }
 
 function untilAborted<T>(promise: Promise<T>, signal: AbortSignal): Promise<T> {

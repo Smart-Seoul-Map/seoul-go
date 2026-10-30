@@ -57,18 +57,36 @@ export function createGuideAiResponseSchema(
   };
 }
 
+// invalid: 깨진 JSON·목록 밖 id
+export type GuideAiAnswer<Id extends string> =
+  { kind: "topic"; id: Id } | { kind: "other" } | { kind: "invalid" };
+
+// 모델 응답을 목록 안 주제·"other"·그 밖으로 나눈다.
+export function classifyGuideAiAnswer<Id extends string>(
+  raw: string,
+  topicIds: readonly Id[]
+): GuideAiAnswer<Id> {
+  try {
+    const value: unknown = JSON.parse(raw);
+    if (typeof value !== "object" || value === null || !("topic" in value)) {
+      return { kind: "invalid" };
+    }
+    const { topic } = value;
+    const id = topicIds.find((topicId) => topicId === topic);
+    if (id !== undefined) return { kind: "topic", id };
+
+    return topic === GUIDE_AI_OTHER_TOPIC ? { kind: "other" } : { kind: "invalid" };
+  } catch {
+    return { kind: "invalid" };
+  }
+}
+
 // 목록에 없는 id·"other"·깨진 JSON은 모두 null(=검색어 찾기로)이다(요구 13).
 export function parseGuideAiTopicId<Id extends string>(
   raw: string,
   topicIds: readonly Id[]
 ): Id | null {
-  try {
-    const value: unknown = JSON.parse(raw);
-    if (typeof value !== "object" || value === null || !("topic" in value)) return null;
-    const { topic } = value;
+  const answer = classifyGuideAiAnswer(raw, topicIds);
 
-    return topicIds.find((id) => id === topic) ?? null;
-  } catch {
-    return null;
-  }
+  return answer.kind === "topic" ? answer.id : null;
 }
