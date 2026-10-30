@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
 
+import { AppBadge } from "@shared/ui/badge";
 import { AppTextButton } from "@shared/ui/button";
 import { AppHeading, AppText } from "@shared/ui/typography";
 
@@ -50,8 +51,11 @@ export function GuideHelpContent({
     case "answer":
       return (
         <div className="GuideHelpView">
-          {/* REQ-F-010: view.via === "ai"이면 이 카드 머리에 'AI로 찾음'을 표시한다. */}
-          <GuideTopicAnswer topicId={view.topicId} messages={messages} />
+          <GuideTopicAnswer
+            topicId={view.topicId}
+            isFoundByAi={view.via === "ai"}
+            messages={messages}
+          />
           {view.alternativeTopicIds.length > 0 && (
             <>
               <AppText role="supporting" tone="muted">
@@ -65,6 +69,13 @@ export function GuideHelpContent({
             </>
           )}
           <GuideHelpActions onShowHome={showHome} onShowAll={showAll} />
+        </div>
+      );
+    case "finding":
+      // REQ-F-010: AI가 고르는 중(최대 5초). aria-live 영역 안이라 낭독된다.
+      return (
+        <div className="GuideHelpView">
+          <AppText>{GUIDE_HELP_MESSAGES.ai.finding}</AppText>
         </div>
       );
     case "unknown":
@@ -98,14 +109,23 @@ export function GuideHelpContent({
 
 type GuideTopicAnswerProps = {
   topicId: GuideTopicId;
+  isFoundByAi: boolean;
   messages: GuideMessages;
 };
 
-function GuideTopicAnswer({ topicId, messages }: GuideTopicAnswerProps): ReactElement {
+function GuideTopicAnswer({ topicId, isFoundByAi, messages }: GuideTopicAnswerProps): ReactElement {
   const topic = getGuideTopic(topicId);
 
   return (
     <article className="GuideHelpAnswer">
+      {/* REQ-F-010 요구 17: AI가 고른 답에는 카드 머리에 'AI로 찾음'을 단다. */}
+      {isFoundByAi && (
+        <div className="GuideHelpAnswerMeta">
+          <AppBadge size="xs" tone="info" variant="weak">
+            {GUIDE_HELP_MESSAGES.ai.foundByAi}
+          </AppBadge>
+        </div>
+      )}
       <AppHeading as="h3" size="sm">
         {messages[topic.question]}
       </AppHeading>

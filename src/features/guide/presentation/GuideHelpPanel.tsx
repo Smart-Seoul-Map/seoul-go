@@ -13,6 +13,7 @@ import { GUIDE_HELP_MESSAGES } from "../config/guideHelpMessages";
 import type { GuideMessages } from "../config/guideMessages.ko";
 import type { GuideTopicId } from "../config/guideTopics";
 import { selectGuideChipTopicIds, type GuideSituation } from "../domain/guideChips";
+import { GuideAiStatusBar } from "./GuideAiStatusBar";
 import { GuideHelpContent } from "./GuideHelpContent";
 import { GuideQuestionForm } from "./GuideQuestionForm";
 
@@ -39,6 +40,11 @@ export function GuideHelpPanel({ help, messages, situation }: GuideHelpPanelProp
     if (help.isOpen) setSnapPoint(SHEET_INITIAL_SNAP_POINT);
   }
   useCloseOnOutsidePointerDown(help.isOpen, help.close);
+  // REQ-F-010: 지금 화면·모은 번호 수를 AI 질문에 같이 넘기도록 알려 둔다(app 호출 모양은 그대로).
+  const { syncSituation } = help;
+  useEffect(() => {
+    syncSituation(situation);
+  }, [syncSituation, situation]);
   const contentRef = useRef<HTMLDivElement | null>(null);
   // 화면이 바뀌면 본문 스크롤을 맨 위로 돌린다. 본문을 새로 그리지 않아 aria-live 영역이 이어진다.
   useLayoutEffect(() => {
@@ -75,7 +81,13 @@ export function GuideHelpPanel({ help, messages, situation }: GuideHelpPanelProp
           />
         }
       >
-        {/* REQ-F-010: 이 자리(입력 칸 아래·내용 위)에 AI 상태 줄(동의·진행률·'AI 찾기 켜기')을 넣는다. */}
+        {/* REQ-F-010: 입력 칸 아래·내용 위의 AI 상태 줄(동의·진행률·'AI 찾기 켜기') */}
+        <GuideAiStatusBar
+          status={help.ai.status}
+          onAccept={help.ai.accept}
+          onDecline={help.ai.decline}
+          onTurnOn={help.ai.turnOn}
+        />
         <AppResponsivePanel.Body
           className="GuideHelpBody"
           aria-label={GUIDE_HELP_MESSAGES.panelBodyLabel}

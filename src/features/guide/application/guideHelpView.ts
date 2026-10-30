@@ -10,6 +10,7 @@ export type GuideHelpView =
   | { kind: "home" }
   | { kind: "all" }
   | { kind: "unknown" }
+  | { kind: "finding" } // REQ-F-010: AI가 주제를 고르는 중(최대 5초)
   | {
       kind: "answer";
       topicId: GuideTopicId;
@@ -20,7 +21,7 @@ export type GuideHelpView =
 export type GuideHelpRequest =
   | { kind: "home" }
   | { kind: "all" }
-  | { kind: "topic"; topicId: GuideTopicId; via: Exclude<GuideTopicVia, "keyword"> }
+  | { kind: "topic"; topicId: GuideTopicId; via: Exclude<GuideTopicVia, "keyword" | "ai"> }
   | { kind: "question"; question: string };
 
 export function resolveGuideHelpRequest(request: GuideHelpRequest): GuideHelpView {
