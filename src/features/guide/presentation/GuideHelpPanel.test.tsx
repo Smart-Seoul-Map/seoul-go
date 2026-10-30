@@ -3,10 +3,15 @@ import { act, cleanup, fireEvent, render, screen, within } from "@testing-librar
 import type { ReactElement } from "react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
+import { DEFAULT_LOCALE } from "@shared/lib/i18n/locale";
+import { localeStore } from "@shared/lib/i18n/localeStore";
+
 import { createGuideAiController, type GuideAiController } from "../application/guideAiController";
 import { useGuideHelp } from "../application/useGuideHelp";
+import { GUIDE_HELP_MESSAGES_EN } from "../config/guideHelpMessages.en";
 import { GUIDE_HELP_MESSAGES_KO } from "../config/guideHelpMessages.ko";
-import { createGuideMessagesKo } from "../config/guideMessages.ko";
+import { createGuideMessagesEn } from "../config/guideMessages.en";
+import { createGuideMessagesKo, type GuideMessages } from "../config/guideMessages.ko";
 import { GUIDE_TOPICS } from "../config/guideTopics";
 import type { GuideSituation } from "../domain/guideChips";
 import { GUIDE_QUESTION_MAX_LENGTH } from "../domain/guideKeywordSearch";
@@ -43,11 +48,19 @@ const INTRO_WITHOUT_NUMBERS: GuideSituation = {
 const SEOUL_EDITION25_HELP_LABEL = "서울에디션25 도움말";
 const AI_MESSAGES = GUIDE_HELP_MESSAGES_KO.ai;
 
-type GuideHelpHarnessProps = { situation: GuideSituation; aiController: GuideAiController };
+type GuideHelpHarnessProps = {
+  situation: GuideSituation;
+  aiController: GuideAiController;
+  messages?: GuideMessages;
+};
 
 // 앱의 연결과 같은 모양: 입구·"?"·패널이 한 useGuideHelp를 함께 쓴다.
 // 앱은 페이지에 하나인 AI 컨트롤러를 쓰지만, 테스트는 render마다 새 컨트롤러를 넣는다(새로고침과 같다).
-function GuideHelpHarness({ situation, aiController }: GuideHelpHarnessProps): ReactElement {
+function GuideHelpHarness({
+  situation,
+  aiController,
+  messages = MESSAGES,
+}: GuideHelpHarnessProps): ReactElement {
   const help = useGuideHelp({ aiController });
 
   return (
@@ -63,7 +76,7 @@ function GuideHelpHarness({ situation, aiController }: GuideHelpHarnessProps): R
           help.show({ kind: "topic", topicId: "concept.seoulEdition25", via: "questionMark" })
         }
       />
-      <GuideHelpPanel help={help} messages={MESSAGES} situation={situation} />
+      <GuideHelpPanel help={help} messages={messages} situation={situation} />
     </>
   );
 }
@@ -286,6 +299,82 @@ describe("GuideHelpPanel", () => {
     expect(
       within(panel).getByRole("button", { name: GUIDE_HELP_MESSAGES_KO.submit })
     ).toBeDisabled();
+  });
+});
+
+describe("GuideHelpPanel 영어 화면(REQ-F-011)", () => {
+  // 외부 문구 키는 app이 채운다. feature 테스트는 가짜 영어 문구를 넣는다.
+  const EN_MESSAGES = createGuideMessagesEn({
+    "theme.1777251935025.answer": "Test answer for Seoul Mulbit Naru",
+    "asset.hanok.answer": "Test answer for the hanok experience",
+    "asset.store.answer": "Test answer for the store",
+  });
+  const EN = GUIDE_HELP_MESSAGES_EN;
+
+  beforeEach(() => {
+    vi.stubEnv("VITE_GUIDE_AI_ENABLED", "false");
+    localeStore.setState({ locale: "en" });
+  });
+
+  afterEach(() => {
+    localeStore.setState({ locale: DEFAULT_LOCALE });
+  });
+
+  function openEnglishHelpPanel(): HTMLElement {
+    render(
+      <GuideHelpHarness
+        situation={INTRO_WITHOUT_NUMBERS}
+        aiController={createGuideAiController()}
+        messages={EN_MESSAGES}
+      />
+    );
+    fireEvent.click(screen.getByRole("button", { name: EN.openButton }));
+
+    return screen.getByRole("dialog", { name: EN.panelTitle });
+  }
+
+  test("패널 제목·입력 칸·칩 제목을 영어로 보여 주고 첫 칩은 영어 질문이다", () => {
+    const panel = openEnglishHelpPanel();
+
+    expect(within(panel).getByText(EN.chipsTitle)).toBeVisible();
+    expect(getChipNames(panel)[0]).toBe(EN_MESSAGES["usage.getNumbers.question"]);
+    expect(within(panel).getByRole("textbox", { name: EN.inputLabel })).toHaveAttribute(
+      "placeholder",
+      EN.inputPlaceholder
+    );
+    expect(within(panel).getByRole("button", { name: EN.submit })).toBeInTheDocument();
+  });
+
+  test("'See all'은 영어 분류 제목 아래 모든 주제를 영어 질문으로 보여 준다", () => {
+    const panel = openEnglishHelpPanel();
+
+    fireEvent.click(within(panel).getByRole("button", { name: EN.showAll }));
+
+    expect(
+      within(panel)
+        .getAllByRole("heading", { level: 3 })
+        .map((heading) => heading.textContent)
+    ).toEqual([EN.categories.usage, EN.categories.concept, EN.categories.theme]);
+    expect([...getChipNames(panel)].sort()).toEqual(
+      GUIDE_TOPICS.map((topic) => EN_MESSAGES[topic.question]).sort()
+    );
+    expect(within(panel).getByRole("button", { name: EN.showHome })).toBeVisible();
+  });
+
+  test("영어 칩을 누르면 영어 사전의 질문과 답을 보여 준다", () => {
+    const panel = openEnglishHelpPanel();
+
+    fireEvent.click(
+      within(panel).getByRole("button", { name: EN_MESSAGES["usage.getNumbers.question"] })
+    );
+
+    expect(
+      within(panel).getByRole("heading", {
+        level: 3,
+        name: EN_MESSAGES["usage.getNumbers.question"],
+      })
+    ).toBeVisible();
+    expect(within(panel).getByText(EN_MESSAGES["usage.getNumbers.answer"])).toBeVisible();
   });
 });
 

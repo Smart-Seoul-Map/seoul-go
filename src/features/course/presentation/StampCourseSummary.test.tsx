@@ -2,8 +2,12 @@ import "@testing-library/jest-dom/vitest";
 import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
+import { DEFAULT_LOCALE } from "@shared/lib/i18n/locale";
+import { localeStore } from "@shared/lib/i18n/localeStore";
+
 import { stampCourseStore } from "../application/useStampCourseStore";
 import { createStampCourseStore } from "../application/stampCourseStore";
+import { COURSE_MESSAGES_EN } from "../config/courseMessages.en";
 import { StampCourseSummary } from "./StampCourseSummary";
 
 const place = {
@@ -17,6 +21,7 @@ beforeEach(() => stampCourseStore.getState().clearPlaces());
 afterEach(() => {
   cleanup();
   stampCourseStore.getState().clearPlaces();
+  localeStore.setState({ locale: DEFAULT_LOCALE });
 });
 
 test("코스 추가와 삭제를 반영하고 중복 추가는 개수를 늘리지 않는다", () => {
@@ -55,4 +60,16 @@ test("연결된 코스 보기 버튼으로 패널을 연다", () => {
   expect(button).not.toHaveAttribute("aria-disabled");
   fireEvent.click(button);
   expect(onOpen).toHaveBeenCalledOnce();
+});
+
+test("영어 화면에서는 같은 코스 개수를 영어 문구로 보여 준다", () => {
+  stampCourseStore.getState().addPlace(place);
+  render(<StampCourseSummary onOpen={vi.fn()} />);
+  expect(screen.getByRole("status")).toHaveTextContent("담은 코스 1개");
+
+  act(() => localeStore.setState({ locale: "en" }));
+
+  expect(screen.getByRole("status")).toHaveTextContent(COURSE_MESSAGES_EN.summary.count(1));
+  expect(screen.getByRole("button", { name: COURSE_MESSAGES_EN.summary.open })).toBeVisible();
+  expect(stampCourseStore.getState().places.map(({ id }) => id)).toEqual([place.id]);
 });

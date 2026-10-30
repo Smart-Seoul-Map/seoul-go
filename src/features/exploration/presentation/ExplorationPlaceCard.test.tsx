@@ -3,6 +3,10 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { DEFAULT_LOCALE } from "@shared/lib/i18n/locale";
+import { localeStore } from "@shared/lib/i18n/localeStore";
+
+import { EXPLORATION_MESSAGES_EN } from "../config/explorationMessages.en";
 import { ExplorationPlaceCard } from "./ExplorationPlaceCard";
 
 const place = {
@@ -23,6 +27,7 @@ const noopAddToCourse = () => {};
 describe("ExplorationPlaceCard", () => {
   afterEach(() => {
     cleanup();
+    localeStore.setState({ locale: DEFAULT_LOCALE });
   });
 
   test("renders the place name and image", () => {
@@ -71,5 +76,30 @@ describe("ExplorationPlaceCard", () => {
     fireEvent.click(screen.getByRole("button", { name: "스탬프 코스 추가" }));
 
     expect(handleAddToCourse).toHaveBeenCalledWith(place);
+  });
+
+  test("shows the Korean name with a romanized line and English labels on the English screen", () => {
+    localeStore.setState({ locale: "en" });
+    const koreanPlace = { ...place, name: "경복궁" };
+
+    render(<ExplorationPlaceCard onAddToCourse={noopAddToCourse} place={koreanPlace} />);
+
+    expect(screen.getByText("경복궁")).toBeInTheDocument();
+    expect(screen.getByText("Gyeongbokgung")).toBeInTheDocument();
+    expect(
+      screen.getByRole("img", { name: EXPLORATION_MESSAGES_EN.placeCard.imageAlt("경복궁") })
+    ).toBeInTheDocument();
+    expect(
+      screen.getByRole("button", { name: EXPLORATION_MESSAGES_EN.placeCard.addToCourse })
+    ).toBeInTheDocument();
+  });
+
+  test("does not show a romanized line on the Korean screen", () => {
+    const { container } = render(
+      <ExplorationPlaceCard onAddToCourse={noopAddToCourse} place={{ ...place, name: "경복궁" }} />
+    );
+
+    expect(screen.queryByText("Gyeongbokgung")).not.toBeInTheDocument();
+    expect(container.querySelector(".exploration-place-card-message .AppCaption")).toBeNull();
   });
 });

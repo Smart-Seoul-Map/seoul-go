@@ -1,7 +1,10 @@
 import "@testing-library/jest-dom/vitest";
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, expect, test, vi } from "vitest";
+import { DEFAULT_LOCALE } from "@shared/lib/i18n/locale";
+import { localeStore } from "@shared/lib/i18n/localeStore";
 import { LinkedPlacesContent, type LinkedNearbyPlace } from "./LinkedPlacesPanel";
+import { EXPLORATION_MESSAGES_EN } from "../config/explorationMessages.en";
 import type { LinkedPlaceReference } from "../domain/linkedPlaceReference";
 
 const refs: LinkedPlaceReference[] = [
@@ -41,7 +44,10 @@ const defaults = {
   onSelect: vi.fn(),
   onRetry: vi.fn(),
 };
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localeStore.setState({ locale: DEFAULT_LOCALE });
+});
 
 test("shows image/year/name tabs and every nearby place without extra actions or distances", () => {
   render(<LinkedPlacesContent {...defaults} />);
@@ -86,4 +92,21 @@ test("renders the theme help slot right after each card's theme badge with the p
   const firstHelp = within(cards[0]).getByRole("button", { name: "서울 미래유산 도움말" });
   expect(firstHelp.previousElementSibling).toHaveTextContent("서울 미래유산");
   expect(firstHelp.nextElementSibling).toHaveTextContent("반경 1km");
+});
+test("adds a romanized line under each Korean place name only on the English screen", () => {
+  const wangsimni = { ...places[0], name: "왕십리" };
+  render(<LinkedPlacesContent {...defaults} places={[wangsimni]} />);
+  expect(screen.queryByText("Wangsimni")).not.toBeInTheDocument();
+
+  act(() => localeStore.setState({ locale: "en" }));
+
+  const card = within(
+    screen.getByRole("list", { name: EXPLORATION_MESSAGES_EN.linkedPlaces.listLabel })
+  ).getByRole("listitem");
+  expect(within(card).getByRole("heading", { level: 3 })).toHaveTextContent("왕십리");
+  expect(within(card).getByText("Wangsimni")).toBeVisible();
+  expect(within(card).getByText(EXPLORATION_MESSAGES_EN.linkedPlaces.radius)).toBeVisible();
+  expect(screen.getByRole("heading", { level: 2 })).toHaveTextContent(
+    EXPLORATION_MESSAGES_EN.linkedPlaces.title(1)
+  );
 });

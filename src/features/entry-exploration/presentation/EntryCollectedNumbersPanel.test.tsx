@@ -1,8 +1,14 @@
-import { cleanup, fireEvent, render, screen, within } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { DEFAULT_LOCALE } from "@shared/lib/i18n/locale";
+import { localeStore } from "@shared/lib/i18n/localeStore";
+
+import { ENTRY_MESSAGES_EN } from "../config/entryMessages.en";
 import { getEntryNumberRewardRows } from "../domain/entryNumberReward";
 import { EntryCollectedNumbersPanel } from "./EntryCollectedNumbersPanel";
+
+const EN = ENTRY_MESSAGES_EN.numbersPanel;
 
 vi.mock("../../../assets/icons/dices.svg", () => ({
   default: "data:image/svg+xml,%3csvg xmlns='http://www.w3.org/2000/svg'%3e%3c/svg%3e",
@@ -25,7 +31,10 @@ const RIUM_ROWS = getEntryNumberRewardRows([
   },
 ]);
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localeStore.setState({ locale: DEFAULT_LOCALE });
+});
 
 describe("EntryCollectedNumbersPanel", () => {
   test("expands the existing header without replacing its button, icon, or title", () => {
@@ -280,6 +289,47 @@ describe("EntryCollectedNumbersPanel", () => {
     expect(trigger.getAttribute("aria-expanded")).toBe("true");
     rerender(<EntryCollectedNumbersPanel rows={HAEBANGCHON_ROWS} isCharacterMoving />);
     expect(trigger.getAttribute("aria-expanded")).toBe("false");
+  });
+
+  test("names the trigger, list and close button in English on the English screen", () => {
+    localeStore.setState({ locale: "en" });
+    render(<EntryCollectedNumbersPanel rows={HAEBANGCHON_ROWS} />);
+    const trigger = screen.getByRole("button", { name: EN.toggle(false, 2) });
+
+    expect(within(trigger).getByText(EN.title)).toBeTruthy();
+    fireEvent.click(trigger);
+
+    expect(screen.getByRole("button", { name: EN.toggle(true, 2) })).toBe(trigger);
+    expect(screen.getByRole("button", { name: EN.collapse })).toBeTruthy();
+    expect(screen.getByRole("button", { name: EN.guideButton })).toBeTruthy();
+    expect(
+      within(screen.getByRole("list", { name: EN.listLabel }))
+        .getAllByRole("listitem")
+        .map((row) => row.textContent)
+    ).toEqual(["해방촌신흥시장|54", "해방촌신흥시장|49"]);
+  });
+
+  test("keeps the panel open with the same numbers when the language changes", () => {
+    render(<EntryCollectedNumbersPanel rows={HAEBANGCHON_ROWS} />);
+    const trigger = getTrigger(2);
+    fireEvent.click(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+
+    act(() => localeStore.setState({ locale: "en" }));
+
+    expect(screen.getByRole("button", { name: EN.toggle(true, 2) })).toBe(trigger);
+    expect(trigger.getAttribute("aria-expanded")).toBe("true");
+    expect(
+      within(screen.getByRole("list", { name: EN.listLabel })).getAllByRole("listitem")
+    ).toHaveLength(2);
+  });
+
+  test("shows the English empty state on the English screen", () => {
+    localeStore.setState({ locale: "en" });
+    render(<EntryCollectedNumbersPanel rows={[]} />);
+
+    expect(screen.getByRole("button", { name: EN.toggle(false, 0) })).toBeTruthy();
+    expect(screen.getByText(EN.empty)).toBeTruthy();
   });
 });
 

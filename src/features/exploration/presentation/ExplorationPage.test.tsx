@@ -4,12 +4,16 @@ import type { ReactElement } from "react";
 import { act, cleanup, fireEvent, render, screen, within } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { DEFAULT_LOCALE } from "@shared/lib/i18n/locale";
+import { LOCALE_STORAGE_KEY } from "@shared/lib/i18n/localeStorage";
+import { localeStore } from "@shared/lib/i18n/localeStore";
 import type { MapMarkerFeatureCollection } from "@shared/lib/maplibre/mapMarkerFeature";
 import { AppToastProvider } from "@shared/ui/toast";
 import { AppResponsivePanel } from "@shared/ui/responsive-panel";
 
 import type { ExplorationPlaceMarkerSelection } from "../application/explorationPlaceMarkers";
 import { visitedPlaceStore } from "../application/useVisitedPlaceStore";
+import { EXPLORATION_MESSAGES_EN } from "../config/explorationMessages.en";
 import { ExplorationPage, type ExplorationPanelLifecycleProps } from "./ExplorationPage";
 
 type MockExplorationMapProps = {
@@ -167,6 +171,9 @@ describe("ExplorationPage", () => {
     cleanup();
     visitedPlaceStore.setState({ placeIds: [] });
     explorationMapMock.latestProps = null;
+    localeStore.setState({ locale: DEFAULT_LOCALE });
+    localStorage.removeItem(LOCALE_STORAGE_KEY);
+    document.documentElement.removeAttribute("lang");
   });
 
   test("지도 위에 테마별 장소 개수 배지를 표시한다", () => {
@@ -180,7 +187,13 @@ describe("ExplorationPage", () => {
     expect(screen.getByText("0/3")).toBeInTheDocument();
     expect(screen.getByText("0/2")).toBeInTheDocument();
     expect(screen.queryByRole("heading")).not.toBeInTheDocument();
-    expect(screen.queryByRole("button")).not.toBeInTheDocument();
+    // 배지는 버튼이 아니다. 지도 위의 버튼은 오른쪽 위 언어 전환(REQ-F-011) 두 칸뿐이다.
+    expect(
+      within(screen.getByLabelText("테마별 장소 개수")).queryByRole("button")
+    ).not.toBeInTheDocument();
+    expect(
+      screen.getAllByRole("button").map((button) => button.getAttribute("aria-label"))
+    ).toEqual(["한국어", "English"]);
   });
 
   test("자치구 이름이 있을 때만 현재 탐방 상태 배지를 표시한다", () => {
@@ -345,6 +358,37 @@ describe("ExplorationPage", () => {
     expect(
       screen.getByRole("button", { name: "도움말 열기" }).closest(".exploration-help-entry")
     ).not.toBeNull();
+  });
+
+  test("도움말 입구가 없어도 오른쪽 위 묶음에 언어 전환을 그린다", () => {
+    renderExplorationPage(<ExplorationPage themeProgressItems={themeProgressItems} />);
+
+    expect(
+      screen.getByRole("group", { name: "언어" }).closest(".exploration-help-entry")
+    ).not.toBeNull();
+  });
+
+  test("전환 버튼으로 언어를 바꾸면 지도 위 문구만 영어가 되고 지도는 다시 만들지 않는다", () => {
+    renderExplorationPage(
+      <ExplorationPage districtName="Yongsan-gu" themeProgressItems={themeProgressItems} />
+    );
+    const map = screen.getByTestId("exploration-map");
+
+    fireEvent.click(screen.getByRole("button", { name: "English" }));
+
+    expect(screen.getByLabelText(EXPLORATION_MESSAGES_EN.page.mainLabel)).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(EXPLORATION_MESSAGES_EN.page.themeCountListLabel)
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(EXPLORATION_MESSAGES_EN.themeBadge("서울 야경명소", 0, 2))
+    ).toBeInTheDocument();
+    expect(
+      screen.getByLabelText(EXPLORATION_MESSAGES_EN.districtBadge("Yongsan-gu"))
+    ).toBeInTheDocument();
+    expect(screen.getByRole("button", { name: "English" })).toHaveAttribute("aria-pressed", "true");
+    // 지도는 다시 만들지 않는다(같은 요소).
+    expect(screen.getByTestId("exploration-map")).toBe(map);
   });
 
   test("앱이 띄운 도움말이 열려 있으면 지도에 열린 패널이 있다고 알려 캐릭터 이동을 막는다", () => {

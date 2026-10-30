@@ -10,7 +10,10 @@ import { AppToastProvider } from "@shared/ui/toast";
 import { entryNumberRewardStore } from "../application/useEntryNumberRewardStore";
 import { loadEntryNumberRewards } from "../data/entryNumberRewardStorage";
 import { ENTRY_TEST_PLACES } from "../testing/entryEditionFixtures";
+import { DEFAULT_LOCALE } from "@shared/lib/i18n/locale";
+import { localeStore } from "@shared/lib/i18n/localeStore";
 import { ENTRY_HANOK_PLACE, ENTRY_HANOK_PLACE_ID } from "../config/entryAssetPlaces";
+import { ENTRY_MESSAGES_EN } from "../config/entryMessages.en";
 import { ENTRY_MESSAGES_KO } from "../config/entryMessages.ko";
 import { ENTRY_GUIDE_SEEN_STORAGE_KEY } from "../data/entryGuideStorage";
 const FIRST_PLACE_ID = ENTRY_TEST_PLACES[0].id;
@@ -19,7 +22,10 @@ const FIRST_REWARD = { placeId: FIRST_PLACE_ID, placeName: "해방촌신흥시�
 const SECOND_REWARD = { placeId: SECOND_PLACE_ID, placeName: "리움미술관", east: 55, north: 48 };
 const TOAST_MESSAGE = "번호를 추가했어요";
 const DART_TOAST_ACTION = "다트게임하기";
-import type { CreateEntryExplorationSceneInteractionControllersOptions } from "../application/createEntryExplorationSceneInteractionControllers";
+import {
+  createEntryExplorationSceneInteractionControllers,
+  type CreateEntryExplorationSceneInteractionControllersOptions,
+} from "../application/createEntryExplorationSceneInteractionControllers";
 import { createEntryNumberRewardStore } from "../application/entryNumberRewardStore";
 
 let gridOptions: CreateEntryExplorationSceneInteractionControllersOptions;
@@ -401,6 +407,8 @@ describe("EntryExplorationPage", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+    localeStore.setState({ locale: DEFAULT_LOCALE });
+    document.documentElement.removeAttribute("lang");
   });
 
   test("opens the number guide automatically only on the first entry", () => {
@@ -633,14 +641,61 @@ describe("EntryExplorationPage", () => {
       screen.queryByRole("button", { name: ENTRY_MESSAGES_KO.numberGuide.helpLink })
     ).toBeNull();
   });
+
+  test("shows the language switch on the start screen and hides it in the dart and draw views", () => {
+    renderEntryExplorationPage();
+    expect(screen.getByRole("group", { name: "언어" })).toBeTruthy();
+
+    startExploration();
+    act(() => gridOptions.onDartViewActiveChange?.(true));
+    expect(screen.queryByRole("group", { name: "언어" })).toBeNull();
+    act(() => gridOptions.onDartViewActiveChange?.(false));
+    act(() => gridOptions.onRouletteViewActiveChange?.(true));
+    expect(screen.queryByRole("group", { name: "언어" })).toBeNull();
+    act(() => gridOptions.onRouletteViewActiveChange?.(false));
+    expect(screen.getByRole("group", { name: "언어" })).toBeTruthy();
+  });
+
+  test("keeps the started intro, open number panel and collected numbers when switching to English", () => {
+    entryNumberRewardStore.setState({ rewards: [FIRST_REWARD] });
+    renderEntryExplorationPage();
+    startExploration();
+    const getNumbers = gridOptions.getCollectedNumbers;
+    const controllerCreations = vi.mocked(createEntryExplorationSceneInteractionControllers).mock
+      .calls.length;
+    fireEvent.click(screen.getByRole("button", { name: "내 번호 열기, 2개 획득" }));
+
+    fireEvent.click(screen.getByRole("button", { name: "English" }));
+
+    // 장면의 상호작용(다트·뽑기)을 다시 만들지 않는다.
+    expect(vi.mocked(createEntryExplorationSceneInteractionControllers).mock.calls).toHaveLength(
+      controllerCreations
+    );
+
+    const EN = ENTRY_MESSAGES_EN;
+    expect(document.documentElement.lang).toBe("en");
+    expect(screen.getByLabelText(EN.page.sceneLabel)).toBeTruthy();
+    expect(screen.getByRole("button", { name: EN.numbersPanel.toggle(true, 2) })).toBeTruthy();
+    expect(getNumberRowTexts(EN.numbersPanel.listLabel)).toEqual([
+      "해방촌신흥시장|54",
+      "해방촌신흥시장|49",
+    ]);
+    expect(screen.getByRole("button", { name: EN.page.startPointButton })).toBeTruthy();
+    expect(gridOptions.getCollectedNumbers).toBe(getNumbers);
+    expect(getNumbers?.()).toEqual([54, 49]);
+    expect(loadEntryNumberRewards()).toEqual([FIRST_REWARD]);
+
+    act(() => gridOptions.onDartEntryBlocked?.());
+    expect(screen.getByText(EN.toast.numberRequired)).toBeTruthy();
+  });
 });
 
 function startExploration(): void {
   act(() => introStartHandler?.());
 }
 
-function getNumberRowTexts(): (string | null)[] {
-  return within(screen.getByRole("list", { name: "획득한 숫자" }))
+function getNumberRowTexts(listLabel = "획득한 숫자"): (string | null)[] {
+  return within(screen.getByRole("list", { name: listLabel }))
     .getAllByRole("listitem")
     .map((row) => row.textContent);
 }

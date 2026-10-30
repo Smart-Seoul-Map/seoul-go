@@ -1,8 +1,10 @@
 import { describe, expect, test } from "vitest";
 
 import {
+  SEOUL_EDITION25_THEME_ID,
   SMART_SEOUL_PLACE_THEME_IDS,
   SMART_SEOUL_PLACE_THEMES,
+  getPlaceThemeDisplayName,
   getSmartSeoulPlaceTheme,
 } from "./placeThemeConfig";
 
@@ -71,6 +73,7 @@ describe("Smart Seoul 장소 테마 설정", () => {
       markerModelUrl: "/models/markers/100575.glb",
       markerModelYawDegrees: -90,
       name: "오래가게",
+      nameEn: "Oraegage",
       markerColor: "#e6a100",
       markerColorToken: "--sg-place-theme-yellow",
       closedBoxImage: "yellow_closed_box",
@@ -92,5 +95,20 @@ describe("Smart Seoul 장소 테마 설정", () => {
       ["100575", "/models/markers/100575.glb"],
       ["1786321258890", undefined],
     ]);
+  });
+
+  test("모든 테마에 한글 없는 영어 표시 이름이 있다", () => {
+    for (const theme of SMART_SEOUL_PLACE_THEMES) {
+      expect(theme.nameEn.trim(), theme.id).not.toBe("");
+      expect(theme.nameEn, theme.id).not.toMatch(/[\u1100-\u11FF\u3130-\u318F\uAC00-\uD7A3]/);
+    }
+  });
+
+  test("화면 언어에 맞는 테마 이름을 고르고, 모르는 테마는 undefined다", () => {
+    expect(getPlaceThemeDisplayName(SEOUL_EDITION25_THEME_ID, "ko")).toBe("서울에디션25");
+    expect(getPlaceThemeDisplayName(SEOUL_EDITION25_THEME_ID, "en")).toBe("Seoul Edition 25");
+    expect(getPlaceThemeDisplayName("100575", "en")).toBe("Oraegage");
+    expect(getPlaceThemeDisplayName("unknown-theme", "ko")).toBeUndefined();
+    expect(getPlaceThemeDisplayName("unknown-theme", "en")).toBeUndefined();
   });
 });

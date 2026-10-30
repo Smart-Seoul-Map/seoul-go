@@ -2,7 +2,10 @@ import { ENTRY_TEST_PLACES } from "../testing/entryEditionFixtures";
 import { act, renderHook } from "@testing-library/react";
 import type { RefObject } from "react";
 import * as THREE from "three";
-import { beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, onTestFinished, test, vi } from "vitest";
+
+import { DEFAULT_LOCALE } from "@shared/lib/i18n/locale";
+import { localeStore } from "@shared/lib/i18n/localeStore";
 
 import {
   ENTRY_ASSET_PLACE_ARRIVAL_RADIUS,
@@ -10,8 +13,11 @@ import {
 } from "../config/entryAssetPlaces";
 import { ENTRY_EXPLORATION_SCENE_CONFIG } from "../config/entryExplorationSceneConfig";
 import { ENTRY_INTRO_LAYOUTS } from "../config/entryIntroLayout";
+import { ENTRY_MESSAGES_EN } from "../config/entryMessages.en";
+import { ENTRY_MESSAGES_KO } from "../config/entryMessages.ko";
 import { createEntryExplorationPlaceVisit } from "../domain/entryExplorationPlaceVisit";
 import { resolveEntryIntroLayout } from "../domain/entryIntroLayout";
+import { createEntryExplorationRenderer } from "./entryExplorationThreeScene";
 import { useEntryExplorationPlacePanel } from "./useEntryExplorationPlacePanel";
 import { useEntryExplorationThreeScene } from "./useEntryExplorationThreeScene";
 
@@ -413,6 +419,9 @@ describe("useEntryExplorationThreeScene", () => {
       vi.fn(() => 1)
     );
     vi.stubGlobal("cancelAnimationFrame", vi.fn());
+  });
+  afterEach(() => {
+    localeStore.setState({ locale: DEFAULT_LOCALE });
   });
 
   test("starts once however many times it is requested and keeps the camera locked while the character enters", async () => {
@@ -849,4 +858,54 @@ describe("useEntryExplorationThreeScene", () => {
     scene.renderFrameAt({ x: waterfront.x + 1, z: waterfront.z });
     expect(scene.panel.current).toMatchObject({ placeId: "waterfront", open: true });
   });
+
+  test("relabels the canvas and place buttons on a language change without rebuilding the scene or restarting the intro", async () => {
+    const { unmount } = renderHook(() =>
+      useEntryExplorationThreeScene({
+        places: ENTRY_TEST_PLACES,
+        containerRef: createContainerRef(),
+        createSceneInteractionControllers: () => [],
+      })
+    );
+    onTestFinished(unmount);
+    await act(async () => {
+      await Promise.resolve();
+    });
+    expect(mocks.domElement.getAttribute("aria-label")).toBe(ENTRY_MESSAGES_KO.scene.start);
+
+    act(() => localeStore.setState({ locale: "en" }));
+    expect(mocks.domElement.getAttribute("aria-label")).toBe(ENTRY_MESSAGES_EN.scene.start);
+
+    act(() => {
+      startIntro();
+    });
+    expect(mocks.domElement.getAttribute("aria-label")).toBe(ENTRY_MESSAGES_EN.scene.space);
+    const arrival = ENTRY_EXPLORATION_SCENE_CONFIG.intro.targetPosition;
+    act(() => {
+      mocks.movementOptions?.onArrive?.({ position: arrival, target: arrival });
+    });
+    const placeButton = getEditionPlaceButton(ENTRY_TEST_PLACES[0].id);
+    expect(placeButton.getAttribute("aria-label")).toBe(
+      ENTRY_MESSAGES_EN.scene.visitPlace(ENTRY_TEST_PLACES[0].name)
+    );
+
+    act(() => localeStore.setState({ locale: "ko" }));
+
+    expect(mocks.domElement.getAttribute("aria-label")).toBe(ENTRY_MESSAGES_KO.scene.space);
+    expect(mocks.domElement.hasAttribute("aria-busy")).toBe(false);
+    expect(mocks.domElement.hasAttribute("role")).toBe(false);
+    expect(getEditionPlaceButton(ENTRY_TEST_PLACES[0].id)).toBe(placeButton);
+    expect(placeButton.getAttribute("aria-label")).toBe(`${ENTRY_TEST_PLACES[0].name} 방문`);
+    expect(createEntryExplorationRenderer).toHaveBeenCalledTimes(1);
+    expect(mocks.movement.moveTo).toHaveBeenCalledTimes(1);
+  });
 });
+
+function getEditionPlaceButton(placeId: string): HTMLButtonElement {
+  const landmark = mocks.introFloorObject?.parent?.getObjectByName(`entry-place-${placeId}`);
+  const label = landmark?.children[0] as
+    (THREE.Object3D & { element: HTMLButtonElement }) | undefined;
+  if (!label) throw new Error(`The ${placeId} place button is missing.`);
+
+  return label.element;
+}

@@ -1,7 +1,9 @@
-import { cleanup, renderHook, waitFor } from "@testing-library/react";
+import { act, cleanup, renderHook, waitFor } from "@testing-library/react";
 import { QueryClient, QueryClientProvider } from "@tanstack/react-query";
 import { afterEach, expect, test, vi } from "vitest";
 import type { PropsWithChildren } from "react";
+import { DEFAULT_LOCALE } from "@shared/lib/i18n/locale";
+import { localeStore } from "@shared/lib/i18n/localeStore";
 import { useSeoulEditionPlacesQuery, type SmartSeoulThemePlace } from "@features/places";
 import { useDistrictExplorationRoutePlaces } from "./useExplorationRoutePlaces";
 
@@ -32,6 +34,7 @@ vi.mock("@features/places/data/smartSeoulThemeApi", () => ({
 afterEach(() => {
   cleanup();
   fetchSmartSeoulThemePlaces.mockReset().mockResolvedValue([]);
+  localeStore.setState({ locale: DEFAULT_LOCALE });
 });
 
 test("main map reuses the Seoul Edition list cached by the intro without refetching", async () => {
@@ -53,5 +56,25 @@ test("main map reuses the Seoul Edition list cached by the intro without refetch
   await new Promise((resolve) => setTimeout(resolve, 0));
   expect(client.isFetching()).toBe(0);
   expect(fetchSmartSeoulThemePlaces).toHaveBeenCalledTimes(1);
+  client.clear();
+});
+
+test("theme badge names follow the screen language without rebuilding the map markers", async () => {
+  fetchSmartSeoulThemePlaces.mockResolvedValue([place]);
+  const client = new QueryClient();
+  const wrapper = ({ children }: PropsWithChildren) => (
+    <QueryClientProvider client={client}>{children}</QueryClientProvider>
+  );
+  const { result } = renderHook(() => useDistrictExplorationRoutePlaces(null), { wrapper });
+  await waitFor(() => expect(result.current.isSuccess).toBe(true));
+  const placeMarkers = result.current.placeMarkers;
+  expect(result.current.themeProgressItems.map((item) => item.name)).toEqual(["서울에디션25"]);
+
+  act(() => localeStore.setState({ locale: "en" }));
+
+  expect(result.current.themeProgressItems.map((item) => item.name)).toEqual(["Seoul Edition 25"]);
+  expect(result.current.themeProgressItems[0]).toMatchObject({ id: edition, totalCount: 1 });
+  expect(result.current.placeMarkers).toBe(placeMarkers);
+  expect(result.current.places).toEqual([place]);
   client.clear();
 });

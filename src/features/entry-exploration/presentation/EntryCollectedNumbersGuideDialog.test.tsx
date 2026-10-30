@@ -1,6 +1,10 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { DEFAULT_LOCALE } from "@shared/lib/i18n/locale";
+import { localeStore } from "@shared/lib/i18n/localeStore";
+
+import { ENTRY_MESSAGES_EN } from "../config/entryMessages.en";
 import { ENTRY_MESSAGES_KO } from "../config/entryMessages.ko";
 import { ENTRY_NATIONAL_POINT_LINK } from "../config/entryNationalPointLink";
 import { EntryCollectedNumbersGuideDialog } from "./EntryCollectedNumbersGuideDialog";
@@ -16,6 +20,7 @@ const STEPS = ENTRY_MESSAGES_KO.numberGuide.steps;
 afterEach(() => {
   cleanup();
   trackMock.mockClear();
+  localeStore.setState({ locale: DEFAULT_LOCALE });
 });
 
 function goToStep(count: number): void {
@@ -132,9 +137,26 @@ describe("EntryCollectedNumbersGuideDialog", () => {
     render(<EntryCollectedNumbersGuideDialog open onOpenChange={vi.fn()} />);
     goToStep(1);
 
-    const link = screen.getByRole("link", { name: ENTRY_NATIONAL_POINT_LINK.label });
+    const link = screen.getByRole("link", {
+      name: ENTRY_MESSAGES_KO.numberGuide.nationalPointLinkLabel,
+    });
     expect(link.getAttribute("href")).toBe(ENTRY_NATIONAL_POINT_LINK.href);
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
+  });
+
+  test("keeps the current step and shows it in English when the language changes", () => {
+    const EN = ENTRY_MESSAGES_EN.numberGuide;
+    render(<EntryCollectedNumbersGuideDialog open onOpenChange={vi.fn()} />);
+    goToStep(1);
+
+    act(() => localeStore.setState({ locale: "en" }));
+
+    expect(screen.getByRole("dialog", { name: EN.title })).toBeTruthy();
+    expect(screen.getByRole("heading", { name: EN.steps[1].title })).toBeTruthy();
+    expect(screen.getByRole("button", { name: EN.previous })).toBeTruthy();
+    expect(screen.getByRole("link", { name: EN.nationalPointLinkLabel }).getAttribute("href")).toBe(
+      ENTRY_NATIONAL_POINT_LINK.href
+    );
   });
 });

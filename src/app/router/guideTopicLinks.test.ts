@@ -1,4 +1,5 @@
 import { describe, expect, test } from "vitest";
+import { APP_MESSAGES_EN } from "@app/i18n/appMessages.en";
 import { GUIDE_TOPIC_IDS } from "@features/guide";
 import { LINKED_PLACE_THEME_IDS, SEOUL_EDITION25_THEME_ID } from "@features/places";
 
@@ -34,5 +35,13 @@ describe("테마 배지 '?'와 도움말 주제 연결", () => {
 
   test("'?' 버튼 이름은 '<테마 이름> 도움말'이다", () => {
     expect(getThemeHelpLabel("서울 미래유산")).toBe("서울 미래유산 도움말");
+  });
+
+  test("영어 화면의 '?' 버튼 이름은 영어 사전 문구로 만든다", () => {
+    expect(getThemeHelpLabel("Seoul Future Heritage", "ko")).toBe("Seoul Future Heritage 도움말");
+    expect(getThemeHelpLabel("Seoul Future Heritage", "en")).toBe(
+      APP_MESSAGES_EN.themeHelp("Seoul Future Heritage")
+    );
+    expect(getThemeHelpLabel("Seoul Future Heritage", "en")).toContain("Seoul Future Heritage");
   });
 });

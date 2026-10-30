@@ -1,5 +1,6 @@
 import { describe, expect, test } from "vitest";
 
+import { EXPLORATION_MESSAGES_EN } from "../config/explorationMessages.en";
 import {
   createStampCoursePlaceInputFromSelection,
   createStampCourseToastMessage,
@@ -54,5 +55,20 @@ describe("explorationStampCourse", () => {
       message: "장소 정보를 확인할 수 없어요",
       status: "error",
     });
+  });
+
+  test("creates toast messages in the given screen language", () => {
+    const messages = EXPLORATION_MESSAGES_EN.courseToast;
+
+    expect(createStampCourseToastMessage("added", messages)).toEqual({
+      durationMs: 2000,
+      message: messages.added,
+      status: "success",
+    });
+    expect(createStampCourseToastMessage("duplicate", messages).message).toBe(messages.duplicate);
+    expect(createStampCourseToastMessage("full", messages).message).toBe(messages.full);
+    expect(createStampCourseToastMessage("invalid-place", messages).message).toBe(
+      messages.invalidPlace
+    );
   });
 });

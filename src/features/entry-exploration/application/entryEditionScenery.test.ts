@@ -3,6 +3,8 @@ import { afterEach, expect, test, vi } from "vitest";
 
 import { ENTRY_EDITION_MODELS } from "../config/entryEditionModels";
 import { ENTRY_INTRO_LAYOUTS } from "../config/entryIntroLayout";
+import { ENTRY_MESSAGES_EN } from "../config/entryMessages.en";
+import { ENTRY_MESSAGES_KO } from "../config/entryMessages.ko";
 import { resolveEntryIntroLayout } from "../domain/entryIntroLayout";
 import { ENTRY_MODELED_TEST_PLACES, ENTRY_TEST_PLACES } from "../testing/entryEditionFixtures";
 import { createEntryEditionScenery } from "./entryEditionScenery";
@@ -72,3 +74,37 @@ test("puts each modeled place in its own edition slot and guides to the first fi
   expect(partial.applyLayout(layout)).toEqual(layout.edition[1]);
   partial.dispose();
 });
+
+test("relabels the existing place buttons with the current visit label without rebuilding them", () => {
+  let getVisitLabel = ENTRY_MESSAGES_KO.scene.visitPlace;
+  const scenery = createEntryEditionScenery(ENTRY_TEST_PLACES, vi.fn(), (placeName) =>
+    getVisitLabel(placeName)
+  );
+  const buttons = ENTRY_TEST_PLACES.map((place) => getPlaceButton(scenery, place.id));
+  expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual(
+    ENTRY_TEST_PLACES.map((place) => `${place.name} 방문`)
+  );
+
+  getVisitLabel = ENTRY_MESSAGES_EN.scene.visitPlace;
+  scenery.relabel();
+
+  ENTRY_TEST_PLACES.forEach((place, index) => {
+    expect(getPlaceButton(scenery, place.id)).toBe(buttons[index]);
+  });
+  expect(buttons.map((button) => button.getAttribute("aria-label"))).toEqual(
+    ENTRY_TEST_PLACES.map((place) => ENTRY_MESSAGES_EN.scene.visitPlace(place.name))
+  );
+  scenery.dispose();
+  expect(() => scenery.relabel()).not.toThrow();
+});
+
+function getPlaceButton(
+  scenery: ReturnType<typeof createEntryEditionScenery>,
+  placeId: string
+): HTMLButtonElement {
+  const label = scenery.landmarks.get(placeId)!.children[0] as THREE.Object3D & {
+    element: HTMLButtonElement;
+  };
+
+  return label.element;
+}

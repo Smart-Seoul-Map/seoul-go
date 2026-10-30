@@ -1,8 +1,14 @@
-import { cleanup, fireEvent, render, screen } from "@testing-library/react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test } from "vitest";
+import { DEFAULT_LOCALE } from "@shared/lib/i18n/locale";
+import { localeStore } from "@shared/lib/i18n/localeStore";
+import { PLACES_MESSAGES_EN } from "../config/placesMessages.en";
 import { PlaceDetailCard } from "./PlaceDetailCard";
 
-afterEach(cleanup);
+afterEach(() => {
+  cleanup();
+  localeStore.setState({ locale: DEFAULT_LOCALE });
+});
 const place = {
   title: "N서울타워",
   description: "서울을 한눈에 보는 전망 명소",
@@ -43,5 +49,28 @@ describe("PlaceDetailCard", () => {
     expect(screen.getByText("이미지 준비중")).toBeTruthy();
     rerender(<PlaceDetailCard {...place} image={{ src: "/new.jpg", alt: "New" }} />);
     expect(screen.getByRole("img", { name: "New" })).toBeTruthy();
+  });
+
+  test("shows a romanized line under the Korean title only on the English screen", () => {
+    render(<PlaceDetailCard title="경복궁" description="조선의 법궁" />);
+    expect(document.querySelector(".PlaceDetailCardRomanizedTitle")).toBeNull();
+    expect(screen.getByText("탐방중 이런 정보를 만나요!")).toBeTruthy();
+
+    act(() => localeStore.setState({ locale: "en" }));
+
+    expect(screen.getByRole("heading", { level: 2 }).textContent).toBe("경복궁");
+    expect(screen.getByRole("region", { name: "경복궁" })).toBeTruthy();
+    expect(document.querySelector(".PlaceDetailCardRomanizedTitle")?.textContent).toBe(
+      "Gyeongbokgung"
+    );
+    expect(screen.getByText(PLACES_MESSAGES_EN.detail.subtitle)).toBeTruthy();
+    expect(screen.getByText(PLACES_MESSAGES_EN.detail.imagePending)).toBeTruthy();
+  });
+
+  test("does not add a romanized line for a title without Hangul", () => {
+    localeStore.setState({ locale: "en" });
+    render(<PlaceDetailCard title="DDP" description="Design plaza" />);
+
+    expect(document.querySelector(".PlaceDetailCardRomanizedTitle")).toBeNull();
   });
 });

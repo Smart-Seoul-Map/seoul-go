@@ -1,10 +1,12 @@
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-const { capture, createPosthogAnalyticsClient } = vi.hoisted(() => {
+const { capture, createPosthogAnalyticsClient, setLocale } = vi.hoisted(() => {
   const capture = vi.fn();
+  const setLocale = vi.fn();
   return {
     capture,
-    createPosthogAnalyticsClient: vi.fn(() => ({ capture, captureError: vi.fn() })),
+    createPosthogAnalyticsClient: vi.fn(() => ({ capture, captureError: vi.fn(), setLocale })),
+    setLocale,
   };
 });
 
@@ -67,5 +69,43 @@ describe("analytics", () => {
       placeId: "place-1",
       rewarded: true,
     });
+  });
+
+  test("creates the client with the screen language chosen before PostHog loads", async () => {
+    vi.stubEnv("VITE_POSTHOG_KEY", "phc_test");
+    vi.stubEnv("CF_PAGES_BRANCH", "main");
+    const { initAnalytics, setAnalyticsLocale } = await loadAnalytics();
+
+    setAnalyticsLocale("en");
+    initAnalytics();
+    await vi.dynamicImportSettled();
+
+    expect(createPosthogAnalyticsClient).toHaveBeenCalledWith(
+      expect.objectContaining({ appBranch: "main", appLocale: "en" })
+    );
+    expect(setLocale).not.toHaveBeenCalled();
+  });
+
+  test("sends a language change to the loaded client as the common property", async () => {
+    vi.stubEnv("VITE_POSTHOG_KEY", "phc_test");
+    vi.stubEnv("CF_PAGES_BRANCH", "dev");
+    const { initAnalytics, setAnalyticsLocale } = await loadAnalytics();
+
+    initAnalytics();
+    await vi.dynamicImportSettled();
+    setAnalyticsLocale("ko");
+
+    expect(setLocale).toHaveBeenCalledExactlyOnceWith("ko");
+  });
+
+  test("keeps the language without a client when analytics is off", async () => {
+    vi.stubEnv("VITE_POSTHOG_KEY", "");
+    const { initAnalytics, setAnalyticsLocale } = await loadAnalytics();
+
+    initAnalytics();
+    await vi.dynamicImportSettled();
+
+    expect(() => setAnalyticsLocale("en")).not.toThrow();
+    expect(setLocale).not.toHaveBeenCalled();
   });
 });

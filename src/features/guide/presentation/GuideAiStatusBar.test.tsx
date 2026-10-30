@@ -2,7 +2,11 @@ import "@testing-library/jest-dom/vitest";
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
+import { DEFAULT_LOCALE } from "@shared/lib/i18n/locale";
+import { localeStore } from "@shared/lib/i18n/localeStore";
+
 import type { GuideAiStatus } from "../application/guideAiController";
+import { GUIDE_HELP_MESSAGES_EN } from "../config/guideHelpMessages.en";
 import { GUIDE_HELP_MESSAGES_KO } from "../config/guideHelpMessages.ko";
 import { GuideAiStatusBar } from "./GuideAiStatusBar";
 
@@ -17,6 +21,7 @@ function renderStatusBar(status: GuideAiStatus) {
 
 afterEach(() => {
   cleanup();
+  localeStore.setState({ locale: DEFAULT_LOCALE });
 });
 
 describe("GuideAiStatusBar", () => {
@@ -83,5 +88,28 @@ describe("GuideAiStatusBar", () => {
     const { container } = renderStatusBar(status);
 
     expect(container).toBeEmptyDOMElement();
+  });
+
+  test("영어 화면: 동의 카드와 진행률 문구를 영어 사전으로 보여 준다", () => {
+    const EN = GUIDE_HELP_MESSAGES_EN.ai;
+    localeStore.setState({ locale: "en" });
+    const { rerender, onAccept, onDecline, onTurnOn } = renderStatusBar({ kind: "offer" });
+
+    expect(screen.getByRole("region", { name: EN.offerTitle })).toHaveTextContent(EN.offerBody);
+    expect(screen.getAllByRole("button").map((button) => button.textContent)).toEqual([
+      EN.accept,
+      EN.decline,
+    ]);
+
+    rerender(
+      <GuideAiStatusBar
+        status={{ kind: "downloading", progress: 0.42 }}
+        onAccept={onAccept}
+        onDecline={onDecline}
+        onTurnOn={onTurnOn}
+      />
+    );
+    expect(screen.getByText(`${EN.downloading} 42%`, { exact: true })).toBeVisible();
+    expect(screen.getByRole("progressbar", { name: EN.downloading })).toBeVisible();
   });
 });
