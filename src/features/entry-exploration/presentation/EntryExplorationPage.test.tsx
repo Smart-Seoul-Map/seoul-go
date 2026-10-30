@@ -11,7 +11,8 @@ import { entryNumberRewardStore } from "../application/useEntryNumberRewardStore
 import { loadEntryNumberRewards } from "../data/entryNumberRewardStorage";
 import { ENTRY_TEST_PLACES } from "../testing/entryEditionFixtures";
 import { ENTRY_HANOK_PLACE, ENTRY_HANOK_PLACE_ID } from "../config/entryAssetPlaces";
-import { ENTRY_CHARACTER_SPEECH_MESSAGES } from "../config/entryCharacterSpeechMessages";
+import { ENTRY_GUIDE_MESSAGES } from "../config/entryGuideMessages";
+import { ENTRY_GUIDE_SEEN_STORAGE_KEY } from "../data/entryGuideStorage";
 const FIRST_PLACE_ID = ENTRY_TEST_PLACES[0].id;
 const SECOND_PLACE_ID = ENTRY_TEST_PLACES[1].id;
 const FIRST_REWARD = { placeId: FIRST_PLACE_ID, placeName: "해방촌신흥시장", east: 54, north: 49 };
@@ -71,14 +72,14 @@ describe("EntryExplorationPage", () => {
     startExploration();
     expect(gridOptions.getCollectedNumbers?.()).toEqual([]);
     act(() => gridOptions.onDartEntryBlocked?.());
-    expect(screen.getByText("장소를 방문해 번호를 먼저 획득해 주세요")).toBeTruthy();
+    expect(screen.getByText(ENTRY_GUIDE_MESSAGES.toast.numberRequired)).toBeTruthy();
   });
 
   test("explains how to unlock the grid when the roulette entry is rejected", () => {
     renderEntryExplorationPage();
     startExploration();
     act(() => gridOptions.onRouletteEntryBlocked?.());
-    expect(screen.getByText("장소를 방문해 번호를 먼저 획득해 주세요")).toBeTruthy();
+    expect(screen.getByText(ENTRY_GUIDE_MESSAGES.toast.numberRequired)).toBeTruthy();
   });
 
   test("passes restored numbers to the dart and adds new numbers only after the place panel closes", () => {
@@ -177,7 +178,7 @@ describe("EntryExplorationPage", () => {
     expect(screen.getByRole("button", { name: DART_TOAST_ACTION })).toBeTruthy();
     expect(screen.getByRole("button", { name: "내 번호 접기, 2개 획득" })).toBeTruthy();
     expect(getNumberRowTexts()).toEqual(["해방촌신흥시장|54", "해방촌신흥시장|49"]);
-    expect(getSpeechText()).toContain(ENTRY_CHARACTER_SPEECH_MESSAGES.intro);
+    expect(getSpeechText()).toContain(ENTRY_GUIDE_MESSAGES.speech.firstNumber([54, 49]));
     expect(loadEntryNumberRewards()).toEqual([FIRST_REWARD]);
     expect(router.state.location.pathname).toBe("/");
   });
@@ -379,6 +380,8 @@ describe("EntryExplorationPage", () => {
 
   beforeEach(() => {
     sessionStorage.clear();
+    localStorage.clear();
+    localStorage.setItem(ENTRY_GUIDE_SEEN_STORAGE_KEY, "1");
     entryNumberRewardStore.setState({ rewards: [] });
     vi.spyOn(HTMLCanvasElement.prototype, "getContext").mockReturnValue({
       arc: vi.fn(),
@@ -393,6 +396,46 @@ describe("EntryExplorationPage", () => {
   afterEach(() => {
     cleanup();
     vi.restoreAllMocks();
+  });
+
+  test("opens the number guide automatically only on the first entry", () => {
+    localStorage.removeItem(ENTRY_GUIDE_SEEN_STORAGE_KEY);
+    renderEntryExplorationPage();
+    expect(screen.queryByRole("dialog", { name: "번호 안내" })).toBeNull();
+
+    startExploration();
+
+    expect(screen.getByRole("dialog", { name: "번호 안내" })).toBeTruthy();
+    expect(localStorage.getItem(ENTRY_GUIDE_SEEN_STORAGE_KEY)).toBe("1");
+    expect(trackMock).toHaveBeenCalledWith({ name: "entry_guide_open", source: "first_entry" });
+
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    expect(screen.queryByRole("dialog", { name: "번호 안내" })).toBeNull();
+    cleanup();
+
+    renderEntryExplorationPage();
+    startExploration();
+    expect(screen.queryByRole("dialog", { name: "번호 안내" })).toBeNull();
+  });
+
+  test("Haechi explains the first numbers once and not again for later rewards", () => {
+    renderEntryExplorationPage();
+    startExploration();
+    act(() => characterMovingChange?.(false));
+    act(() => {
+      placeVisits?.[FIRST_PLACE_ID].update({ x: 10, z: 20 }, { x: 10, z: 20 });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    expect(getSpeechText()).toContain(ENTRY_GUIDE_MESSAGES.speech.firstNumber([54, 49]));
+
+    act(() => characterMovingChange?.(true));
+    expect(getSpeechText()).toBe("");
+    act(() => characterMovingChange?.(false));
+    act(() => {
+      placeVisits?.[SECOND_PLACE_ID].update({ x: 10, z: 20 }, { x: 10, z: 20 });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    expect(getSpeechText()).toBe("");
   });
 
   test("shows the exploration UI only after the scene reports the intro start", () => {

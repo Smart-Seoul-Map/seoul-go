@@ -30,13 +30,9 @@ import {
   getEntryNumberRewardCells,
   getEntryNumberRewardRows,
 } from "../domain/entryNumberReward";
-import {
-  ENTRY_GRID_NUMBER_REQUIRED_MESSAGE,
-  ENTRY_NUMBER_REWARD_TOAST_ACTION_LABEL,
-  ENTRY_NUMBER_REWARD_TOAST_MESSAGE,
-} from "../config/entryNumberRewardConfig";
 import { useEntryCharacterSpeech } from "../application/useEntryCharacterSpeech";
-import { ENTRY_CHARACTER_SPEECH_MESSAGES } from "../config/entryCharacterSpeechMessages";
+import { ENTRY_GUIDE_MESSAGES } from "../config/entryGuideMessages";
+import { hasSeenEntryGuide, markEntryGuideSeen } from "../data/entryGuideStorage";
 import "./entry-edition-places.css";
 
 export type EntryExplorationPageProps = {
@@ -63,6 +59,7 @@ export function EntryExplorationPage({
   const visitPlace = useEntryNumberRewardStore((state) => state.visitPlace);
   const [pendingPlaceIds, setPendingPlaceIds] = useState<ReadonlySet<string>>(() => new Set());
   const [isCharacterMoving, setIsCharacterMoving] = useState(false);
+  const [isNumberGuideOpen, setIsNumberGuideOpen] = useState(false);
   const {
     hasStarted,
     handleIntroStart,
@@ -90,6 +87,21 @@ export function EntryExplorationPage({
     requestDartView,
     rouletteMapRectStore,
   } = useEntryExplorationDartShot();
+  const characterSpeech = useEntryCharacterSpeech({
+    hasStarted,
+    isDartActive: dartShot.isGuideVisible,
+  });
+  const openNumberGuide = (source: "first_entry" | "number_button"): void => {
+    track({ name: "entry_guide_open", source });
+    setIsNumberGuideOpen(true);
+  };
+  // 처음 들어온 사람에게만 번호 안내를 자동으로 연다. 다시 보려면 내 번호의 "!"를 누른다.
+  const handleEntryIntroStart = (): void => {
+    handleIntroStart();
+    if (hasSeenEntryGuide()) return;
+    markEntryGuideSeen();
+    openNumberGuide("first_entry");
+  };
   const { placeVisits, panelProps, dismissOpenPanel } = useEntryExplorationPlacePanel(
     places ?? EMPTY_ENTRY_PLACES,
     {
@@ -107,15 +119,21 @@ export function EntryExplorationPage({
           return next;
         });
         showNumberRewardToast();
+        const reward = rewards.find((candidate) => candidate.placeId === placeId);
+        // 처음 번호를 얻은 순간에만 해치가 번호와 다트의 관계를 한 번 알려 준다.
+        if (reward && visibleRewards.length === 0) {
+          characterSpeech.say({ key: "firstNumber", numbers: getEntryDartNumbers([reward]) });
+        }
       },
     }
   );
   const showNumberRewardToast = (): void => {
     showToast({
-      message: ENTRY_NUMBER_REWARD_TOAST_MESSAGE,
+      message: ENTRY_GUIDE_MESSAGES.toast.numberReward,
       status: "success",
-      actionLabel: ENTRY_NUMBER_REWARD_TOAST_ACTION_LABEL,
+      actionLabel: ENTRY_GUIDE_MESSAGES.toast.numberRewardAction,
       onAction: () => {
+        track({ name: "entry_number_reward_action" });
         dismissOpenPanel();
         clearToasts();
         requestDartView();
@@ -127,7 +145,7 @@ export function EntryExplorationPage({
     collectedNumbers: getEntryDartNumbers(visibleRewards),
     onDartEntryBlocked: () => {
       track({ name: "entry_dart_blocked" });
-      showToast({ message: ENTRY_GRID_NUMBER_REQUIRED_MESSAGE });
+      showToast({ message: ENTRY_GUIDE_MESSAGES.toast.numberRequired });
     },
     onDartTargetHoverChange,
     onDartThrowResult,
@@ -136,7 +154,7 @@ export function EntryExplorationPage({
     onRouletteCameraSettled,
     onRouletteEntryBlocked: () => {
       track({ name: "entry_roulette_blocked" });
-      showToast({ message: ENTRY_GRID_NUMBER_REQUIRED_MESSAGE });
+      showToast({ message: ENTRY_GUIDE_MESSAGES.toast.numberRequired });
     },
     onRouletteHighlight,
     onRouletteLayoutChange,
@@ -145,17 +163,12 @@ export function EntryExplorationPage({
     onRouletteViewControlsReady,
     onRouletteWin,
   });
-  const characterSpeech = useEntryCharacterSpeech({
-    hasStarted,
-    isDartActive: dartShot.isGuideVisible,
-  });
-
   useEntryExplorationThreeScene({
     places,
     containerRef,
     createSceneInteractionControllers,
     onSceneControlsReady: handleSceneControlsReady,
-    onIntroStart: handleIntroStart,
+    onIntroStart: handleEntryIntroStart,
     onIntroBlocked,
     placeVisits,
     onPlacePanelDismiss: dismissOpenPanel,
@@ -224,6 +237,10 @@ export function EntryExplorationPage({
           rows={getEntryNumberRewardRows(visibleRewards)}
           isCharacterMoving={isCharacterMoving}
           isDartViewActive={dartShot.isGuideVisible}
+          isGuideOpen={isNumberGuideOpen}
+          onGuideOpenChange={(open) =>
+            open ? openNumberGuide("number_button") : setIsNumberGuideOpen(false)
+          }
         />
       )}
       <EntryExplorationSceneButton
@@ -234,12 +251,9 @@ export function EntryExplorationPage({
         시작 지점 뽑기
       </EntryExplorationSceneButton>
       {hasStarted && renderPlacePanel?.(panelProps)}
-      {characterSpeech.speechKey &&
+      {characterSpeech.message &&
         createPortal(
-          <AppSpeechBubble
-            speaker={HAECHI_CHARACTER_NAME}
-            message={ENTRY_CHARACTER_SPEECH_MESSAGES[characterSpeech.speechKey]}
-          />,
+          <AppSpeechBubble speaker={HAECHI_CHARACTER_NAME} message={characterSpeech.message} />,
           characterSpeech.anchor.element
         )}
     </main>
