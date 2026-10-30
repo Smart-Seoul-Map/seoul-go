@@ -3,6 +3,7 @@ import { describe, expect, test } from "vitest";
 import { SEOUL_GRID_MAP_CONFIG } from "../config/seoulGridNumberConfig";
 import { isSeoulGridCellValid, toSeoulGridCellKm } from "./seoulGridNumber";
 import {
+  getSeoulGridNumberLines,
   getSeoulGridSelectableCells,
   isSeoulGridCellOnNumberLine,
   isSeoulGridCellSelectable,
@@ -52,6 +53,44 @@ describe("seoul grid number lines", () => {
 
     expect(isSeoulGridCellOnNumberLine(cell, [eastKm % 100])).toBe(true);
     expect(isSeoulGridCellSelectable(cell, [eastKm % 100])).toBe(false);
+  });
+
+  test("returns no number lines without numbers", () => {
+    expect(getSeoulGridNumberLines([])).toEqual([]);
+  });
+
+  test("names the column by its east number and the row by its north number", () => {
+    const lines = getSeoulGridNumberLines([54]);
+
+    expect(lines.map(({ axis, number }) => [axis, number])).toEqual([
+      ["column", 54],
+      ["row", 54],
+    ]);
+    lines.forEach(({ axis, index, number }) => {
+      const cells = getSeoulGridSelectableCells([number]).filter((cell) => cell[axis] === index);
+
+      expect(cells.length).toBeGreaterThan(0);
+      cells.forEach((cell) => {
+        const { eastKm, northKm } = toSeoulGridCellKm(cell);
+
+        expect((axis === "column" ? eastKm : northKm) % 100).toBe(number);
+      });
+    });
+  });
+
+  test("returns exactly the lines that hold the selectable cells", () => {
+    const numbers = [36, 49, 54];
+    const lines = getSeoulGridNumberLines(numbers);
+    const cells = getSeoulGridSelectableCells(numbers);
+
+    expect(cells.every((cell) => lines.some((line) => cell[line.axis] === line.index))).toBe(true);
+    expect(lines.every((line) => cells.some((cell) => cell[line.axis] === line.index))).toBe(true);
+  });
+
+  test("skips number lines without any cell inside seoul", () => {
+    // The grid's west (35) and east (72) edge columns and south (36) edge row hold no seoul cell.
+    expect(getSeoulGridNumberLines([35, 72])).toEqual([]);
+    expect(getSeoulGridNumberLines([36])).toEqual([{ axis: "column", index: 1, number: 36 }]);
   });
 });
 

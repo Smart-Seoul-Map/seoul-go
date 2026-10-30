@@ -32,6 +32,20 @@
   outline-offset: 3px;
 }
 
+/* 다트 지도 줄 번호. 내 번호 패널의 번호 배지와 같은 색을 쓴다. */
+.EntryDartLineLabel {
+  padding: var(--sg-spacing-0_5) var(--sg-spacing-1);
+  border-radius: var(--sg-badge-radius);
+  background: var(--sg-badge-brand-color);
+  color: var(--sg-color-text-inverted);
+  font-family: var(--sg-font-family-base);
+  font-size: var(--sg-font-size-1);
+  font-weight: var(--sg-font-weight-bold);
+  line-height: 1;
+  white-space: nowrap;
+  pointer-events: none;
+}
+
 @media (min-width: 861px) {
   body:has(.entry-collected-numbers) .AppToastViewport {
     padding-left: calc(240px + var(--sg-spacing-4) * 2 + env(safe-area-inset-left, 0px));
