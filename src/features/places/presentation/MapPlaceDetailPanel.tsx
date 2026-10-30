@@ -23,6 +23,7 @@ export type MapPlaceDetailPanelProps = Pick<
   };
   isStampAcquired?: boolean;
   mobileAboveContent?: ReactNode;
+  selectionYearHelp?: ReactNode;
   onClose: () => void;
   onAddToCourse?: () => void;
 };
@@ -49,6 +50,7 @@ export function MapPlaceDetailPanel({
   place,
   isStampAcquired = false,
   mobileAboveContent,
+  selectionYearHelp,
   onClose,
   onAddToCourse,
   open = true,
@@ -72,7 +74,7 @@ export function MapPlaceDetailPanel({
       }}
       headerTrailing={
         <>
-          <PlaceDetailHeaderMeta selectionYear={place.selectionYear} />
+          <PlaceDetailHeaderMeta selectionYear={place.selectionYear} help={selectionYearHelp} />
           <PlaceDetailActions place={place} />
         </>
       }

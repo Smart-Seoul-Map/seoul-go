@@ -21,6 +21,14 @@ import {
   type ExplorationPlacePanelProps as ExplorationPlacePanelRenderProps,
   type ExplorationPanelLifecycleProps,
 } from "@features/exploration";
+import {
+  GuideHelpButton,
+  GuideHelpEntry,
+  GuideHelpPanel,
+  useGuideHelp,
+  type GuideSituation,
+  type GuideTopicId,
+} from "@features/guide";
 
 import { useDistrictExplorationRoutePlaces } from "./useExplorationRoutePlaces";
 import { useAddExplorationPlaceToCourse } from "./useAddExplorationPlaceToCourse";
@@ -28,14 +36,19 @@ import { EntryExplorationRoute } from "./EntryExplorationRoute";
 import { ExplorationPlacePanel } from "./ExplorationPlacePanel";
 import { useLinkedPlaceExploration } from "./useLinkedPlaceExploration";
 import { ExplorationMapNotice } from "./ExplorationMapNotice";
+import { GUIDE_MESSAGES_KO } from "./guideMessages";
+import {
+  SEOUL_EDITION25_GUIDE_TOPIC_ID,
+  findThemeGuideTopicId,
+  getThemeHelpLabel,
+} from "./guideTopicLinks";
 
 const explorationPageSlots = {
   renderMapFooter: (onOpenCourse: () => void) => <StampCourseSummary onOpen={onOpenCourse} />,
   renderCoursePanel: (props: ExplorationPanelLifecycleProps) => <StampCoursePanel {...props} />,
-  renderPlacePanel: (props: ExplorationPlacePanelRenderProps) => (
-    <ExplorationPlacePanel key={props.place.id} {...props} />
-  ),
 };
+
+const MAP_GUIDE_SITUATION = { screen: "map" } as const satisfies GuideSituation;
 
 type ExplorationRouteProps = {
   target?: DistrictExplorationTarget | null;
@@ -61,40 +74,73 @@ function DistrictExplorationRouteContent({
   const { placeMarkers, themeProgressItems, places, isSuccess } =
     useDistrictExplorationRoutePlaces(target);
   const linked = useLinkedPlaceExploration(places);
+  const guide = useGuideHelp();
+  const openGuideTopic = (topicId: GuideTopicId) =>
+    guide.show({ kind: "topic", topicId, via: "questionMark" });
+  // 주제가 있는 테마에만 "?"를 그린다.
+  const renderThemeHelp = (themeId: string, themeName: string) => {
+    const topicId = findThemeGuideTopicId(themeId);
+
+    return topicId ? (
+      <GuideHelpButton
+        ariaLabel={getThemeHelpLabel(themeName)}
+        onClick={() => openGuideTopic(topicId)}
+      />
+    ) : null;
+  };
 
   return (
-    <ExplorationPage
-      districtId={target?.districtId}
-      {...explorationPageSlots}
-      districtName={target?.districtName}
-      initialCenter={initialCenter}
-      onAddPlaceToCourse={handleAddPlaceToCourse}
-      placeMarkers={placeMarkers}
-      placeMarkerPresentation="image-year"
-      linkedPlaceMarkers={linked.markers}
-      hasLinkedPlaceReference={linked.selected !== null}
-      onActivateLinkedPlaces={linked.activate}
-      renderMapNotice={({ isCharacterMoving }) => (
-        <ExplorationMapNotice
-          initialPlacesReady={isSuccess && places.length > 0}
-          isCharacterMoving={isCharacterMoving}
-          linked={linked}
-        />
-      )}
-      renderLinkedPlacesPanel={(lifecycle) => (
-        <LinkedPlacesPanel
-          {...lifecycle}
-          references={linked.references}
-          selected={linked.selected}
-          places={linked.places}
-          isLoading={linked.isLoading}
-          isError={linked.isError}
-          onSelect={linked.select}
-          onRetry={linked.retry}
-        />
-      )}
-      themeProgressItems={themeProgressItems}
-    />
+    <>
+      <ExplorationPage
+        districtId={target?.districtId}
+        {...explorationPageSlots}
+        renderPlacePanel={(props: ExplorationPlacePanelRenderProps) => (
+          <ExplorationPlacePanel
+            key={props.place.id}
+            {...props}
+            onSelectionYearHelp={() => openGuideTopic(SEOUL_EDITION25_GUIDE_TOPIC_ID)}
+          />
+        )}
+        helpEntry={
+          <GuideHelpEntry
+            onOpen={() => guide.show({ kind: "home" })}
+            onAsk={(question) => guide.show({ kind: "question", question })}
+          />
+        }
+        isHelpPanelOpen={guide.isOpen}
+        renderThemeHelp={(theme) => renderThemeHelp(theme.id, theme.name)}
+        districtName={target?.districtName}
+        initialCenter={initialCenter}
+        onAddPlaceToCourse={handleAddPlaceToCourse}
+        placeMarkers={placeMarkers}
+        placeMarkerPresentation="image-year"
+        linkedPlaceMarkers={linked.markers}
+        hasLinkedPlaceReference={linked.selected !== null}
+        onActivateLinkedPlaces={linked.activate}
+        renderMapNotice={({ isCharacterMoving }) => (
+          <ExplorationMapNotice
+            initialPlacesReady={isSuccess && places.length > 0}
+            isCharacterMoving={isCharacterMoving}
+            linked={linked}
+          />
+        )}
+        renderLinkedPlacesPanel={(lifecycle) => (
+          <LinkedPlacesPanel
+            {...lifecycle}
+            references={linked.references}
+            selected={linked.selected}
+            places={linked.places}
+            isLoading={linked.isLoading}
+            isError={linked.isError}
+            onSelect={linked.select}
+            onRetry={linked.retry}
+            renderThemeHelp={(place) => renderThemeHelp(place.themeId, place.themeName)}
+          />
+        )}
+        themeProgressItems={themeProgressItems}
+      />
+      <GuideHelpPanel help={guide} messages={GUIDE_MESSAGES_KO} situation={MAP_GUIDE_SITUATION} />
+    </>
   );
 }
 

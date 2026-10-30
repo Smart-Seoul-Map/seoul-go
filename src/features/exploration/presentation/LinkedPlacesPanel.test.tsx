@@ -72,3 +72,18 @@ test("distinguishes loading, errors and empty results", () => {
   view.rerender(<LinkedPlacesContent {...defaults} places={[]} />);
   expect(screen.getByRole("status")).toHaveTextContent("장소가 없어요");
 });
+test("renders the theme help slot right after each card's theme badge with the place's theme id", () => {
+  const renderThemeHelp = vi.fn((place: LinkedNearbyPlace) => (
+    <button type="button">{`${place.themeName} 도움말`}</button>
+  ));
+  render(<LinkedPlacesContent {...defaults} renderThemeHelp={renderThemeHelp} />);
+  expect(renderThemeHelp).toHaveBeenCalledWith(
+    expect.objectContaining({ id: "0", themeId: "100032", themeName: "서울 미래유산" })
+  );
+  const cards = screen.getAllByRole("listitem");
+  const helpButtons = screen.getAllByRole("button", { name: "서울 미래유산 도움말" });
+  expect(helpButtons).toHaveLength(places.length);
+  const firstHelp = within(cards[0]).getByRole("button", { name: "서울 미래유산 도움말" });
+  expect(firstHelp.previousElementSibling).toHaveTextContent("서울 미래유산");
+  expect(firstHelp.nextElementSibling).toHaveTextContent("반경 1km");
+});

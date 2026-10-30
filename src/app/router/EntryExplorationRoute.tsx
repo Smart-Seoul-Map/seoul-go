@@ -5,6 +5,7 @@ import {
   getEntryAssetPlace,
   useEntryEditionSelection,
 } from "@features/entry-exploration";
+import { GuideHelpButton, GuideHelpEntry, GuideHelpPanel, useGuideHelp } from "@features/guide";
 import {
   PlaceDetailHeaderMeta,
   PlaceDetailPanel,
@@ -16,6 +17,9 @@ import { AppIconButton } from "@shared/ui/button";
 
 import closeIcon from "../../assets/icons/close.svg";
 
+import { GUIDE_MESSAGES_KO } from "./guideMessages";
+import { SELECTION_YEAR_HELP_LABEL, SEOUL_EDITION25_GUIDE_TOPIC_ID } from "./guideTopicLinks";
+
 import "./EntryExplorationRoute.css";
 
 const ENTRY_PLACE_INITIAL_SNAP_POINT = FLOATING_PANEL_SHEET_OPTIONS.snapPoints[0];
@@ -24,16 +28,23 @@ type EntryPlacePanelProps = {
   place: PlaceDetailCardProps & { selectionYear?: number };
   open: boolean;
   onClose: () => void;
+  onSelectionYearHelp: () => void;
 };
 
 // 지도 장소 상세와 같은 머리글: 제목 옆 연도 배지, 오른쪽 끝 닫기.
 function EntryPlacePanelActions({
   place,
   onClose,
-}: Pick<EntryPlacePanelProps, "place" | "onClose">): ReactElement {
+  onSelectionYearHelp,
+}: Pick<EntryPlacePanelProps, "place" | "onClose" | "onSelectionYearHelp">): ReactElement {
   return (
     <>
-      <PlaceDetailHeaderMeta selectionYear={place.selectionYear} />
+      <PlaceDetailHeaderMeta
+        selectionYear={place.selectionYear}
+        help={
+          <GuideHelpButton ariaLabel={SELECTION_YEAR_HELP_LABEL} onClick={onSelectionYearHelp} />
+        }
+      />
       <div className="PlaceDetailToolbar">
         <AppIconButton ariaLabel="장소 정보 닫기" size="md" onClick={onClose}>
           <img className="EntryPlacePanelCloseIcon" src={closeIcon} alt="" />
@@ -43,7 +54,12 @@ function EntryPlacePanelActions({
   );
 }
 
-function EntryPlacePanel({ place, open, onClose }: EntryPlacePanelProps): ReactElement {
+function EntryPlacePanel({
+  place,
+  open,
+  onClose,
+  onSelectionYearHelp,
+}: EntryPlacePanelProps): ReactElement {
   const [entryPlaceSnapPoint, setEntryPlaceSnapPoint] = useState<PanelSnapPoint | null>(
     ENTRY_PLACE_INITIAL_SNAP_POINT
   );
@@ -59,7 +75,13 @@ function EntryPlacePanel({ place, open, onClose }: EntryPlacePanelProps): ReactE
       place={place}
       open={open}
       modal={false}
-      headerTrailing={<EntryPlacePanelActions place={place} onClose={onClose} />}
+      headerTrailing={
+        <EntryPlacePanelActions
+          place={place}
+          onClose={onClose}
+          onSelectionYearHelp={onSelectionYearHelp}
+        />
+      }
       mobileActiveSnapPoint={entryPlaceSnapPoint}
       onMobileSnapPointChange={setEntryPlaceSnapPoint}
       onOpenChange={(nextOpen) => {
@@ -74,19 +96,44 @@ function EntryPlacePanel({ place, open, onClose }: EntryPlacePanelProps): ReactE
 export function EntryExplorationRoute(): ReactElement {
   const query = useSeoulEditionPlacesQuery();
   const places = useEntryEditionSelection(query.data);
+  const guide = useGuideHelp();
 
   const handleIntroBlocked = () => {
     void query.refetch({ cancelRefetch: false });
   };
+  const openHelpHome = () => guide.show({ kind: "home" });
+  const openSelectionYearHelp = () =>
+    guide.show({ kind: "topic", topicId: SEOUL_EDITION25_GUIDE_TOPIC_ID, via: "questionMark" });
 
   return (
     <EntryExplorationPage
       places={places}
       onIntroBlocked={handleIntroBlocked}
+      onHelpOpen={openHelpHome}
+      helpEntry={
+        <GuideHelpEntry
+          onOpen={openHelpHome}
+          onAsk={(question) => guide.show({ kind: "question", question })}
+        />
+      }
+      renderHelpPanel={(situation) => (
+        <GuideHelpPanel
+          help={guide}
+          messages={GUIDE_MESSAGES_KO}
+          situation={{ screen: "intro", ...situation }}
+        />
+      )}
       renderPlacePanel={({ placeId, ...props }) => {
         const assetPlace = getEntryAssetPlace(placeId);
         if (assetPlace) {
-          return <EntryPlacePanel key={placeId} place={assetPlace} {...props} />;
+          return (
+            <EntryPlacePanel
+              key={placeId}
+              place={assetPlace}
+              onSelectionYearHelp={openSelectionYearHelp}
+              {...props}
+            />
+          );
         }
         const place = places?.find((candidate) => candidate.id === placeId);
         return place ? (
@@ -99,6 +146,7 @@ export function EntryExplorationRoute(): ReactElement {
               selectionYear: place.selectionYear,
               image: { src: place.imageUrl, alt: place.name },
             }}
+            onSelectionYearHelp={openSelectionYearHelp}
             {...props}
           />
         ) : null;

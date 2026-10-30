@@ -60,9 +60,19 @@ body:has(.MapPlaceDetailPanel[data-presentation="bottom-sheet"]) .exploration-ma
 }
 
 .exploration-theme-place-count-item {
+  align-items: center;
   display: flex;
   flex-shrink: 0;
+  gap: var(--sg-spacing-1_5);
   min-width: 0;
+}
+
+/* 도움말 입구: 배지 줄과 같은 높이의 오른쪽 위. 근처 추천(112px)·콜아웃(92px)보다 위. 위치 잠정. */
+.exploration-help-entry {
+  position: absolute;
+  top: var(--sg-spacing-7);
+  right: var(--sg-spacing-7);
+  z-index: 4;
 }
 
 .exploration-place-card-layer {
@@ -212,5 +222,10 @@ body:has(.MapPlaceDetailPanel[data-presentation="bottom-sheet"]) .exploration-ma
     left: var(--sg-spacing-3);
     max-width: calc(100% - var(--sg-spacing-6));
     top: var(--sg-spacing-4);
+  }
+
+  .exploration-help-entry {
+    top: var(--sg-spacing-4);
+    right: var(--sg-spacing-3);
   }
 }

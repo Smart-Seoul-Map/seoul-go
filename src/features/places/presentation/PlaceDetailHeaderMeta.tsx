@@ -1,4 +1,4 @@
-import type { ReactElement } from "react";
+import type { ReactElement, ReactNode } from "react";
 
 import { getSelectionYearBadgeTone } from "@shared/constants/selectionYearBadge";
 import { AppBadge } from "@shared/ui/badge";
@@ -6,10 +6,13 @@ import { useResponsivePanelPresentation } from "@shared/ui/responsive-panel";
 
 type PlaceDetailHeaderMetaProps = {
   selectionYear?: number | string;
+  // 연도 배지 오른쪽 자리(도움말 "?"). 연도가 없으면 배지와 함께 그리지 않는다.
+  help?: ReactNode;
 };
 
 export function PlaceDetailHeaderMeta({
   selectionYear,
+  help,
 }: PlaceDetailHeaderMetaProps): ReactElement | null {
   const presentation = useResponsivePanelPresentation();
   if (selectionYear === undefined) return null;
@@ -24,6 +27,7 @@ export function PlaceDetailHeaderMeta({
       >
         {selectionYear}
       </AppBadge>
+      {help}
     </div>
   );
 }

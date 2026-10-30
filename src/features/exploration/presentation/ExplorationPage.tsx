@@ -67,6 +67,11 @@ type ExplorationPageProps = {
   placeMarkers?: MapMarkerFeatureCollection;
   placeMarkerPresentation?: "treasure" | "image-year";
   themeProgressItems: readonly ExplorationThemePlaceVisitProgressItem[];
+  helpEntry?: ReactNode;
+  // 앱이 띄운 도움말이 열려 있으면 다른 패널처럼 키보드·조이스틱 이동을 막는다.
+  isHelpPanelOpen?: boolean;
+  // 테마 배지 오른쪽 자리(도움말 "?"). 구 이름 배지에는 붙이지 않는다.
+  renderThemeHelp?: (theme: { id: string; name: string }) => ReactNode;
 };
 
 export function ExplorationPage({
@@ -86,6 +91,9 @@ export function ExplorationPage({
   placeMarkers = createEmptyMapMarkerFeatureCollection(),
   placeMarkerPresentation,
   themeProgressItems,
+  helpEntry,
+  isHelpPanelOpen = false,
+  renderThemeHelp,
 }: ExplorationPageProps): ReactElement {
   const { showToast } = useAppToast();
   const isMobileViewport = useIsMobileViewport();
@@ -177,7 +185,7 @@ export function ExplorationPage({
       <section className="map-stage" aria-label="서울 지도" ref={mapStageRef} tabIndex={-1}>
         <ExplorationMap
           districtId={districtId}
-          hasActivePanel={isPanelOpen || isSwitching}
+          hasActivePanel={isPanelOpen || isSwitching || isHelpPanelOpen}
           initialCenter={initialCenter}
           onMapMoveRequest={closePanel}
           onCharacterMovingChange={setIsCharacterMoving}
@@ -217,9 +225,11 @@ export function ExplorationPage({
                 totalCount={item.totalCount}
                 visitedCount={item.visitedCount}
               />
+              {renderThemeHelp?.({ id: item.id, name: item.name })}
             </li>
           ))}
         </ul>
+        {helpEntry && <div className="exploration-help-entry">{helpEntry}</div>}
         {(renderMapFooter || mapFooter) && (
           <div
             className="exploration-map-footer"

@@ -1,4 +1,4 @@
-import { useState, type ReactElement } from "react";
+import { useState, type ReactElement, type ReactNode } from "react";
 
 import { getSelectionYearBadgeTone } from "@shared/constants/selectionYearBadge";
 import { track } from "@shared/lib/analytics/analytics";
@@ -16,7 +16,7 @@ import type { LinkedPlaceReference } from "../domain/linkedPlaceReference";
 import type { ExplorationPanelLifecycleProps } from "./ExplorationPage";
 import "./linked-places.css";
 
-export type LinkedNearbyPlace = { id: string; name: string; themeName: string };
+export type LinkedNearbyPlace = { id: string; name: string; themeId: string; themeName: string };
 
 export type LinkedPlacesContentProps = {
   references: readonly LinkedPlaceReference[];
@@ -26,6 +26,8 @@ export type LinkedPlacesContentProps = {
   isError: boolean;
   onSelect: (id: string) => void;
   onRetry: () => void;
+  // 테마 배지 오른쪽 자리(도움말 "?"). app이 채운다.
+  renderThemeHelp?: (place: LinkedNearbyPlace) => ReactNode;
 };
 
 function ReferenceImage({ imageUrl }: { imageUrl?: string }): ReactElement {
@@ -49,9 +51,10 @@ function NearbyPlaceList({
   isLoading,
   isError,
   onRetry,
+  renderThemeHelp,
 }: Pick<
   LinkedPlacesContentProps,
-  "selected" | "places" | "isLoading" | "isError" | "onRetry"
+  "selected" | "places" | "isLoading" | "isError" | "onRetry" | "renderThemeHelp"
 >): ReactElement {
   if (isLoading)
     return (
@@ -98,6 +101,7 @@ function NearbyPlaceList({
             <AppBadge size="xs" tone="brand" variant="weak">
               {place.themeName}
             </AppBadge>
+            {renderThemeHelp?.(place)}
             <AppBadge size="xs" tone="neutral" variant="weak">
               반경 1km
             </AppBadge>

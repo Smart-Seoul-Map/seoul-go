@@ -1,0 +1,17 @@
+/* 도움말 입구: PC는 오른쪽 위(번호 패널·시작 지점 뽑기는 아래 모서리). 위치 잠정. */
+.entry-exploration-help {
+  position: absolute;
+  z-index: 10;
+  top: calc(var(--sg-spacing-4) + var(--sg-safe-area-top));
+  right: calc(var(--sg-spacing-4) + env(safe-area-inset-right, 0px));
+}
+
+/* 모바일은 오른쪽 위 '시작 지점 뽑기'(md 40px) 바로 아래에 둔다. */
+@media (max-width: 860px) {
+  .entry-exploration-help {
+    top: calc(
+      var(--sg-spacing-4) + var(--sg-button-height-md) + var(--sg-spacing-2) +
+        var(--sg-safe-area-top)
+    );
+  }
+}

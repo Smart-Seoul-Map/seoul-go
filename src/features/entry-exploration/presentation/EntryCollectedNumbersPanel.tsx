@@ -20,6 +20,7 @@ type EntryCollectedNumbersPanelProps = {
   isDartViewActive?: boolean;
   isGuideOpen?: boolean;
   onGuideOpenChange?: (open: boolean) => void;
+  onHelpOpen?: () => void;
 };
 
 type OpenState = "closed" | "open" | "autoOpen";
@@ -30,6 +31,7 @@ export function EntryCollectedNumbersPanel({
   isDartViewActive = false,
   isGuideOpen = false,
   onGuideOpenChange,
+  onHelpOpen,
 }: EntryCollectedNumbersPanelProps): ReactElement {
   const [openState, setOpenState] = useState<OpenState>("closed");
   const [seenCount, setSeenCount] = useState(rows.length);
@@ -202,6 +204,7 @@ export function EntryCollectedNumbersPanel({
       <EntryCollectedNumbersGuideDialog
         open={isGuideOpen}
         onOpenChange={(open) => onGuideOpenChange?.(open)}
+        onHelpOpen={onHelpOpen}
       />
     </>
   );

@@ -93,6 +93,43 @@ describe("EntryCollectedNumbersGuideDialog", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
+  test("shows the help panel link on every step only when the help panel can be opened", () => {
+    const helpLink = ENTRY_GUIDE_MESSAGES.numberGuide.helpLink;
+    const { rerender } = render(<EntryCollectedNumbersGuideDialog open onOpenChange={vi.fn()} />);
+    expect(screen.queryByRole("button", { name: helpLink })).toBeNull();
+
+    rerender(<EntryCollectedNumbersGuideDialog open onOpenChange={vi.fn()} onHelpOpen={vi.fn()} />);
+    STEPS.forEach((step, index) => {
+      if (index > 0) goToStep(1);
+      expect(screen.getByRole("heading", { name: step.title })).toBeTruthy();
+      expect(screen.getByRole("button", { name: helpLink })).toBeTruthy();
+    });
+  });
+
+  test("closes the guide, records the step, then opens the help panel from the link", () => {
+    const onOpenChange = vi.fn();
+    const onHelpOpen = vi.fn();
+    render(
+      <EntryCollectedNumbersGuideDialog open onOpenChange={onOpenChange} onHelpOpen={onHelpOpen} />
+    );
+    goToStep(1);
+
+    fireEvent.click(
+      screen.getByRole("button", { name: ENTRY_GUIDE_MESSAGES.numberGuide.helpLink })
+    );
+
+    expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
+    expect(onHelpOpen).toHaveBeenCalledOnce();
+    expect(onOpenChange.mock.invocationCallOrder[0]).toBeLessThan(
+      onHelpOpen.mock.invocationCallOrder[0]
+    );
+    expect(trackMock).toHaveBeenCalledExactlyOnceWith({
+      name: "entry_guide_close",
+      step: 2,
+      completed: false,
+    });
+  });
+
   test("opens the national point number page in a new tab without sharing the opener", () => {
     render(<EntryCollectedNumbersGuideDialog open onOpenChange={vi.fn()} />);
     goToStep(1);

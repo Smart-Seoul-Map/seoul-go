@@ -73,6 +73,30 @@ test.each([390, 1366])("%ipx에서 시트 위 콘텐츠는 모바일에만 표�
   }
 });
 
+test("연도 배지 옆 도움말 자리는 선정 연도가 있을 때만 배지 바로 뒤에 표시한다", () => {
+  const view = render(
+    <MapPlaceDetailPanel
+      place={place}
+      onClose={vi.fn()}
+      selectionYearHelp={<button type="button">서울에디션 연도 도움말</button>}
+    />
+  );
+  const help = within(screen.getByRole("dialog", { name: place.title })).getByRole("button", {
+    name: "서울에디션 연도 도움말",
+  });
+  expect(help.closest(".AppResponsivePanelHeader")).not.toBeNull();
+  expect(help.previousElementSibling).toHaveTextContent("2025");
+
+  view.rerender(
+    <MapPlaceDetailPanel
+      place={{ ...place, selectionYear: undefined }}
+      onClose={vi.fn()}
+      selectionYearHelp={<button type="button">서울에디션 연도 도움말</button>}
+    />
+  );
+  expect(screen.queryByRole("button", { name: "서울에디션 연도 도움말" })).not.toBeInTheDocument();
+});
+
 test("모바일에서 50%, 90%를 순환하고 이미지 오류 시 대체 이미지를 표시한다", () => {
   resize(390);
   render(<MapPlaceDetailPanel place={place} onClose={vi.fn()} />);

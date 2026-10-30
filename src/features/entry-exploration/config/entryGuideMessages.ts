@@ -43,5 +43,6 @@ export const ENTRY_GUIDE_MESSAGES = {
     nationalPointDescription:
       "국토를 10m 간격의 격자로 구분해 위치를 표시하는 국가 주소정보체계예요.",
     lineTip: "장소를 더 방문할수록 다트를 던질 수 있는 줄이 늘어나요.",
+    helpLink: "도움말 보기",
   },
 } as const;

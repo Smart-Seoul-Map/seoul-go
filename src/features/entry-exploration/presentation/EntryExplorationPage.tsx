@@ -1,5 +1,5 @@
 import { useRef, useState } from "react";
-import type { ReactElement, ReactNode } from "react";
+import type { ReactElement, ReactNode, SyntheticEvent } from "react";
 import { createPortal } from "react-dom";
 import { useNavigate } from "react-router-dom";
 
@@ -34,10 +34,20 @@ import { useEntryCharacterSpeech } from "../application/useEntryCharacterSpeech"
 import { ENTRY_GUIDE_MESSAGES } from "../config/entryGuideMessages";
 import { hasSeenEntryGuide, markEntryGuideSeen } from "../data/entryGuideStorage";
 import "./entry-edition-places.css";
+import "./entry-exploration-help.css";
+
+type EntryExplorationHelpSituation = {
+  collectedNumberCount: number;
+  isDartBlockedRecently: boolean;
+};
 
 export type EntryExplorationPageProps = {
   places: readonly EntryEditionPlace[] | null;
   onIntroBlocked?: () => void;
+  // 도움말 입구·패널은 app이 채운다. 번호 안내 팝업의 '도움말 보기'는 onHelpOpen을 부른다.
+  helpEntry?: ReactNode;
+  onHelpOpen?: () => void;
+  renderHelpPanel?: (situation: EntryExplorationHelpSituation) => ReactNode;
   renderPlacePanel?: (props: {
     open: boolean;
     onClose: () => void;
@@ -50,6 +60,9 @@ const EMPTY_ENTRY_PLACES: readonly EntryEditionPlace[] = [];
 export function EntryExplorationPage({
   places,
   onIntroBlocked,
+  helpEntry,
+  onHelpOpen,
+  renderHelpPanel,
   renderPlacePanel,
 }: EntryExplorationPageProps): ReactElement {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -60,6 +73,7 @@ export function EntryExplorationPage({
   const [pendingPlaceIds, setPendingPlaceIds] = useState<ReadonlySet<string>>(() => new Set());
   const [isCharacterMoving, setIsCharacterMoving] = useState(false);
   const [isNumberGuideOpen, setIsNumberGuideOpen] = useState(false);
+  const [hasDartBlocked, setHasDartBlocked] = useState(false);
   const {
     hasStarted,
     handleIntroStart,
@@ -143,10 +157,12 @@ export function EntryExplorationPage({
     });
   };
   const visibleRewards = rewards.filter((reward) => !pendingPlaceIds.has(reward.placeId));
+  const collectedNumbers = getEntryDartNumbers(visibleRewards);
   const { createSceneInteractionControllers } = useEntryExplorationSceneInteractionControllers({
-    collectedNumbers: getEntryDartNumbers(visibleRewards),
+    collectedNumbers,
     onDartEntryBlocked: () => {
       track({ name: "entry_dart_blocked" });
+      setHasDartBlocked(true);
       showToast({ message: ENTRY_GUIDE_MESSAGES.toast.numberRequired });
     },
     onDartTargetHoverChange,
@@ -193,6 +209,8 @@ export function EntryExplorationPage({
   };
 
   const isRouletteView = dartShot.isGuideVisible && dartShot.viewKind === "roulette";
+  // 다트·시작 지점 뽑기 화면에서는 도움말 입구를 띄우지 않는다('시작 지점 뽑기' 버튼과 같은 조건).
+  const isHelpEntryVisible = hasStarted && !dartShot.isGuideVisible;
   const rouletteVisitedPlaces = getEntryNumberRewardCells(
     visibleRewards,
     dartShot.rouletteBoard.layout?.selectableCells ?? [],
@@ -243,6 +261,7 @@ export function EntryExplorationPage({
           onGuideOpenChange={(open) =>
             open ? openNumberGuide("number_button") : setIsNumberGuideOpen(false)
           }
+          onHelpOpen={isHelpEntryVisible ? onHelpOpen : undefined}
         />
       )}
       <EntryExplorationSceneButton
@@ -252,7 +271,22 @@ export function EntryExplorationPage({
       >
         시작 지점 뽑기
       </EntryExplorationSceneButton>
+      {isHelpEntryVisible && helpEntry && (
+        <div
+          className="entry-exploration-help"
+          onClick={stopSceneInput}
+          onPointerDown={stopSceneInput}
+          onWheel={stopSceneInput}
+        >
+          {helpEntry}
+        </div>
+      )}
       {hasStarted && renderPlacePanel?.(panelProps)}
+      {renderHelpPanel?.({
+        collectedNumberCount: collectedNumbers.length,
+        // 다트는 번호가 0개일 때만 막힌다. 막힌 적이 있고 아직 번호가 없으면 '막힌 직후'로 본다.
+        isDartBlockedRecently: hasDartBlocked && collectedNumbers.length === 0,
+      })}
       {characterSpeech.message &&
         createPortal(
           <AppSpeechBubble speaker={HAECHI_CHARACTER_NAME} message={characterSpeech.message} />,
@@ -260,4 +294,8 @@ export function EntryExplorationPage({
         )}
     </main>
   );
+}
+
+function stopSceneInput(event: SyntheticEvent): void {
+  event.stopPropagation();
 }

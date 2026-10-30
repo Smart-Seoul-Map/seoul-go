@@ -2,7 +2,7 @@ import { useState, type ReactElement } from "react";
 
 import { track } from "@shared/lib/analytics/analytics";
 import { AppBox } from "@shared/ui/box";
-import { AppButton } from "@shared/ui/button";
+import { AppButton, AppTextButton } from "@shared/ui/button";
 import { AppDialog } from "@shared/ui/dialog";
 import { AppVStack } from "@shared/ui/layout";
 import { AppHeading, AppText } from "@shared/ui/typography";
@@ -35,12 +35,15 @@ const LAST_STEP = MESSAGES.steps.length - 1;
 type EntryCollectedNumbersGuideDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
+  // 있으면 단계 내용 아래에 도움말 패널로 가는 링크를 둔다.
+  onHelpOpen?: () => void;
 };
 
 // 장소 방문 → 번호 획득 → 번호 줄에 다트 순서로 안내한다. 첫 진입에 자동으로 열리고 내 번호의 "!"로 다시 연다.
 export function EntryCollectedNumbersGuideDialog({
   open,
   onOpenChange,
+  onHelpOpen,
 }: EntryCollectedNumbersGuideDialogProps): ReactElement {
   const [step, setStep] = useState(0);
   const [wasOpen, setWasOpen] = useState(open);
@@ -52,6 +55,10 @@ export function EntryCollectedNumbersGuideDialog({
   const close = (): void => {
     track({ name: "entry_guide_close", step: step + 1, completed: step === LAST_STEP });
     onOpenChange(false);
+  };
+  const openHelp = (): void => {
+    close();
+    onHelpOpen?.();
   };
   const currentStep = MESSAGES.steps[step];
 
@@ -118,6 +125,11 @@ export function EntryCollectedNumbersGuideDialog({
               <GuideBadge />
               <AppText role="supporting">{MESSAGES.lineTip}</AppText>
             </AppBox>
+          )}
+          {onHelpOpen && (
+            <AppTextButton size="sm" variant="brand" onClick={openHelp}>
+              {MESSAGES.helpLink}
+            </AppTextButton>
           )}
         </AppVStack>
       </AppBox>

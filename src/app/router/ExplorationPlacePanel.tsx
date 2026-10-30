@@ -2,7 +2,14 @@ import type { ReactElement } from "react";
 
 import { StampCourseSummary, useStampCourseStore } from "@features/course";
 import type { ExplorationPlacePanelProps } from "@features/exploration";
+import { GuideHelpButton } from "@features/guide";
 import { MapPlaceDetailPanel } from "@features/places";
+
+import { SELECTION_YEAR_HELP_LABEL } from "./guideTopicLinks";
+
+type ExplorationPlacePanelRouteProps = ExplorationPlacePanelProps & {
+  onSelectionYearHelp?: () => void;
+};
 
 export function ExplorationPlacePanel({
   place,
@@ -12,7 +19,8 @@ export function ExplorationPlacePanel({
   open,
   onExitComplete,
   returnFocus,
-}: ExplorationPlacePanelProps): ReactElement {
+  onSelectionYearHelp,
+}: ExplorationPlacePanelRouteProps): ReactElement {
   const isStampAcquired = useStampCourseStore((state) =>
     state.places.some((savedPlace) => savedPlace.id === place.id)
   );
@@ -24,6 +32,11 @@ export function ExplorationPlacePanel({
       returnFocus={returnFocus}
       isStampAcquired={isStampAcquired}
       mobileAboveContent={<StampCourseSummary onOpen={onOpenCourse} />}
+      selectionYearHelp={
+        onSelectionYearHelp && (
+          <GuideHelpButton ariaLabel={SELECTION_YEAR_HELP_LABEL} onClick={onSelectionYearHelp} />
+        )
+      }
       place={{
         title: place.name,
         description: place.description,

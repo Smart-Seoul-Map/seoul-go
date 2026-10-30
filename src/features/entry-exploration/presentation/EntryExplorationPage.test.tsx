@@ -5,7 +5,7 @@ import { createMemoryRouter, RouterProvider } from "react-router-dom";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
 import type { UseEntryExplorationThreeSceneOptions } from "../application/useEntryExplorationThreeScene";
-import { EntryExplorationPage } from "./EntryExplorationPage";
+import { EntryExplorationPage, type EntryExplorationPageProps } from "./EntryExplorationPage";
 import { AppToastProvider } from "@shared/ui/toast";
 import { entryNumberRewardStore } from "../application/useEntryNumberRewardStore";
 import { loadEntryNumberRewards } from "../data/entryNumberRewardStorage";
@@ -561,6 +561,80 @@ describe("EntryExplorationPage", () => {
 
     expect(await screen.findByRole("dialog", { name: "해방촌신흥시장" })).toBeTruthy();
   });
+
+  test("passes the collected number count and a recent dart block to the help panel", () => {
+    const renderHelpPanel = vi.fn<NonNullable<EntryExplorationPageProps["renderHelpPanel"]>>(
+      () => null
+    );
+    renderEntryExplorationPage({ renderHelpPanel });
+    startExploration();
+    expect(renderHelpPanel).toHaveBeenLastCalledWith({
+      collectedNumberCount: 0,
+      isDartBlockedRecently: false,
+    });
+
+    act(() => gridOptions.onDartEntryBlocked?.());
+    expect(renderHelpPanel).toHaveBeenLastCalledWith({
+      collectedNumberCount: 0,
+      isDartBlockedRecently: true,
+    });
+
+    act(() => {
+      placeVisits?.[FIRST_PLACE_ID].update({ x: 10, z: 20 }, { x: 10, z: 20 });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    expect(renderHelpPanel).toHaveBeenLastCalledWith({
+      collectedNumberCount: 2,
+      isDartBlockedRecently: false,
+    });
+  });
+
+  test("shows the help entry only after the intro starts and hides it in the dart and draw views", () => {
+    const helpEntryName = "도움말 입구";
+    renderEntryExplorationPage({ helpEntry: <button type="button">{helpEntryName}</button> });
+    expect(screen.queryByRole("button", { name: helpEntryName })).toBeNull();
+
+    startExploration();
+    expect(screen.getByRole("button", { name: helpEntryName })).toBeTruthy();
+
+    act(() => gridOptions.onDartViewActiveChange?.(true));
+    expect(screen.queryByRole("button", { name: helpEntryName })).toBeNull();
+    act(() => gridOptions.onDartViewActiveChange?.(false));
+    expect(screen.getByRole("button", { name: helpEntryName })).toBeTruthy();
+
+    act(() => gridOptions.onRouletteViewActiveChange?.(true));
+    expect(screen.queryByRole("button", { name: helpEntryName })).toBeNull();
+    act(() => gridOptions.onRouletteViewActiveChange?.(false));
+    expect(screen.getByRole("button", { name: helpEntryName })).toBeTruthy();
+  });
+
+  test("opens the help panel from the number guide link and closes the guide", () => {
+    const onHelpOpen = vi.fn();
+    renderEntryExplorationPage({ onHelpOpen });
+    startExploration();
+    fireEvent.click(screen.getByRole("button", { name: "내 번호 열기, 0개 획득" }));
+    fireEvent.click(screen.getByRole("button", { name: "번호 안내" }));
+
+    fireEvent.click(
+      screen.getByRole("button", { name: ENTRY_GUIDE_MESSAGES.numberGuide.helpLink })
+    );
+
+    expect(onHelpOpen).toHaveBeenCalledOnce();
+    expect(screen.queryByRole("dialog", { name: "번호 안내" })).toBeNull();
+  });
+
+  test("hides the number guide help link in the dart view", () => {
+    renderEntryExplorationPage({ onHelpOpen: vi.fn() });
+    startExploration();
+    act(() => gridOptions.onDartViewActiveChange?.(true));
+
+    fireEvent.click(screen.getByRole("button", { name: "번호 안내" }));
+
+    expect(screen.getByRole("dialog", { name: "번호 안내" })).toBeTruthy();
+    expect(
+      screen.queryByRole("button", { name: ENTRY_GUIDE_MESSAGES.numberGuide.helpLink })
+    ).toBeNull();
+  });
 });
 
 function startExploration(): void {
@@ -589,11 +663,17 @@ function registerDartViewControls() {
   return controls;
 }
 
-function renderEntryExplorationPage() {
+type EntryHelpProps = Pick<
+  EntryExplorationPageProps,
+  "helpEntry" | "onHelpOpen" | "renderHelpPanel"
+>;
+
+function renderEntryExplorationPage(helpProps: EntryHelpProps = {}) {
   const router = createMemoryRouter([
     {
       element: (
         <EntryExplorationPage
+          {...helpProps}
           places={ENTRY_TEST_PLACES}
           renderPlacePanel={({ open, onClose, placeId }) =>
             open && (

@@ -13,6 +13,7 @@ import { visitedPlaceStore } from "../application/useVisitedPlaceStore";
 import { ExplorationPage, type ExplorationPanelLifecycleProps } from "./ExplorationPage";
 
 type MockExplorationMapProps = {
+  hasActivePanel?: boolean;
   onMapMoveRequest?: () => void;
   onPlaceMarkerSelect?: (place: ExplorationPlaceMarkerSelection) => void;
 };
@@ -306,6 +307,63 @@ describe("ExplorationPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "코스 보기" }));
     act(() => explorationMapMock.latestProps?.onMapMoveRequest?.());
     expect(screen.queryByRole("dialog")).not.toBeInTheDocument();
+  });
+
+  test("테마 배지마다 도움말 자리를 배지 오른쪽에 그리고 구 이름 배지에는 그리지 않는다", () => {
+    const renderThemeHelp = vi.fn((theme: { id: string; name: string }) => (
+      <button type="button">{`${theme.name} 도움말`}</button>
+    ));
+    renderExplorationPage(
+      <ExplorationPage
+        districtName="용산구"
+        themeProgressItems={themeProgressItems}
+        renderThemeHelp={renderThemeHelp}
+      />
+    );
+
+    expect(renderThemeHelp).toHaveBeenCalledWith({ id: "all", name: "방문지" });
+    expect(renderThemeHelp).toHaveBeenCalledWith({ id: "night", name: "서울 야경명소" });
+    expect(renderThemeHelp).not.toHaveBeenCalledWith(expect.objectContaining({ name: "용산구" }));
+    const list = screen.getByLabelText("테마별 장소 개수");
+    expect(within(list).getAllByRole("button")).toHaveLength(themeProgressItems.length);
+    const nightBadge = screen.getByLabelText("서울 야경명소 장소 0/2");
+    const nightHelp = screen.getByRole("button", { name: "서울 야경명소 도움말" });
+    expect(nightHelp.closest("li")).toBe(nightBadge.closest("li"));
+    expect(
+      within(screen.getByLabelText("현재 용산구 탐방중").closest("li")!).queryByRole("button")
+    ).not.toBeInTheDocument();
+  });
+
+  test("도움말 입구를 지도 위에 그린다", () => {
+    renderExplorationPage(
+      <ExplorationPage
+        themeProgressItems={themeProgressItems}
+        helpEntry={<button type="button">도움말 열기</button>}
+      />
+    );
+
+    expect(
+      screen.getByRole("button", { name: "도움말 열기" }).closest(".exploration-help-entry")
+    ).not.toBeNull();
+  });
+
+  test("앱이 띄운 도움말이 열려 있으면 지도에 열린 패널이 있다고 알려 캐릭터 이동을 막는다", () => {
+    const view = renderExplorationPage(<ExplorationPage themeProgressItems={themeProgressItems} />);
+    expect(explorationMapMock.latestProps?.hasActivePanel).toBe(false);
+
+    view.rerender(
+      <AppToastProvider>
+        <ExplorationPage themeProgressItems={themeProgressItems} isHelpPanelOpen />
+      </AppToastProvider>
+    );
+    expect(explorationMapMock.latestProps?.hasActivePanel).toBe(true);
+
+    view.rerender(
+      <AppToastProvider>
+        <ExplorationPage themeProgressItems={themeProgressItems} isHelpPanelOpen={false} />
+      </AppToastProvider>
+    );
+    expect(explorationMapMock.latestProps?.hasActivePanel).toBe(false);
   });
 });
 
