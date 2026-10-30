@@ -3,14 +3,17 @@ import { CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 
 import { ENTRY_EDITION_MODELS } from "../config/entryEditionModels";
 import type { EntryIntroLayout } from "../config/entryIntroLayout";
+import { ENTRY_MESSAGES_KO } from "../config/entryMessages.ko";
 import type { EntryEditionPlace } from "../domain/entryEditionPlace";
 import type { EntryExplorationScenePoint } from "../domain/entryExplorationSceneMath";
 import { createEntryEditionModel } from "./entryEditionModel";
 import { loadEntryExplorationGltf } from "./entryExplorationGltfLoader";
 
+// getVisitLabel은 장소 버튼의 접근 이름을 만든다. 편집기는 기본값(한국어)을 쓰고, 인트로는 화면 언어를 넘긴다.
 export function createEntryEditionScenery(
   places: readonly EntryEditionPlace[],
-  onApproach: (destination: EntryExplorationScenePoint) => void
+  onApproach: (destination: EntryExplorationScenePoint) => void,
+  getVisitLabel: (placeName: string) => string = ENTRY_MESSAGES_KO.scene.visitPlace
 ) {
   const object = new THREE.Group();
   object.name = "entry-edition-places";
@@ -20,6 +23,7 @@ export function createEntryEditionScenery(
   );
   const guideEditionIndex = Math.min(...editionIndexes);
   const disposers: (() => void)[] = [];
+  const visitButtons = new Map<HTMLButtonElement, string>();
   let disposed = false;
 
   for (const place of places) {
@@ -34,7 +38,8 @@ export function createEntryEditionScenery(
       button.type = "button";
       button.className = "EntryEditionLandmark";
       button.dataset.placeId = place.id;
-      button.setAttribute("aria-label", `${place.name} 방문`);
+      button.setAttribute("aria-label", getVisitLabel(place.name));
+      visitButtons.set(button, place.name);
       button.onclick = () => onApproach(landmark.position);
       const image = document.createElement("img");
       image.className = "EntryEditionLandmark-image";
@@ -82,6 +87,12 @@ export function createEntryEditionScenery(
       });
       return places.length ? layout.edition[guideEditionIndex] : null;
     },
+    // 언어가 바뀌면 이미 만든 장소 버튼의 접근 이름만 다시 붙인다(장면은 그대로).
+    relabel(): void {
+      visitButtons.forEach((placeName, button) => {
+        button.setAttribute("aria-label", getVisitLabel(placeName));
+      });
+    },
     getPointerDestination(raycaster: THREE.Raycaster): EntryExplorationScenePoint | null {
       const hit = raycaster.intersectObject(object, true)[0];
       let target: THREE.Object3D | null = hit?.object ?? null;
@@ -92,6 +103,7 @@ export function createEntryEditionScenery(
       disposed = true;
       disposers.forEach((dispose) => dispose());
       landmarks.clear();
+      visitButtons.clear();
       object.removeFromParent();
       object.clear();
     },

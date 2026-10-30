@@ -1,7 +1,7 @@
 import { cleanup, fireEvent, render, screen } from "@testing-library/react";
 import { afterEach, describe, expect, test, vi } from "vitest";
 
-import { ENTRY_GUIDE_MESSAGES } from "../config/entryGuideMessages";
+import { ENTRY_MESSAGES_KO } from "../config/entryMessages.ko";
 import { ENTRY_NATIONAL_POINT_LINK } from "../config/entryNationalPointLink";
 import { EntryCollectedNumbersGuideDialog } from "./EntryCollectedNumbersGuideDialog";
 
@@ -11,7 +11,7 @@ vi.mock("@shared/lib/analytics/analytics", async (importOriginal) => ({
   track: trackMock,
 }));
 
-const STEPS = ENTRY_GUIDE_MESSAGES.numberGuide.steps;
+const STEPS = ENTRY_MESSAGES_KO.numberGuide.steps;
 
 afterEach(() => {
   cleanup();
@@ -34,7 +34,7 @@ describe("EntryCollectedNumbersGuideDialog", () => {
 
     goToStep(1);
     expect(screen.getByRole("heading", { name: STEPS[1].title })).toBeTruthy();
-    expect(screen.getByText(ENTRY_GUIDE_MESSAGES.numberGuide.clueLead)).toBeTruthy();
+    expect(screen.getByText(ENTRY_MESSAGES_KO.numberGuide.clueLead)).toBeTruthy();
     expect(screen.queryByText(/슬롯/)).toBeNull();
 
     fireEvent.click(screen.getByRole("button", { name: "이전" }));
@@ -50,7 +50,7 @@ describe("EntryCollectedNumbersGuideDialog", () => {
 
   test("does not mention slot numbers on any step", () => {
     render(<EntryCollectedNumbersGuideDialog open onOpenChange={vi.fn()} />);
-    const dialog = screen.getByRole("dialog", { name: ENTRY_GUIDE_MESSAGES.numberGuide.title });
+    const dialog = screen.getByRole("dialog", { name: ENTRY_MESSAGES_KO.numberGuide.title });
 
     STEPS.forEach((step, index) => {
       if (index > 0) goToStep(1);
@@ -94,7 +94,7 @@ describe("EntryCollectedNumbersGuideDialog", () => {
   });
 
   test("shows the help panel link on every step only when the help panel can be opened", () => {
-    const helpLink = ENTRY_GUIDE_MESSAGES.numberGuide.helpLink;
+    const helpLink = ENTRY_MESSAGES_KO.numberGuide.helpLink;
     const { rerender } = render(<EntryCollectedNumbersGuideDialog open onOpenChange={vi.fn()} />);
     expect(screen.queryByRole("button", { name: helpLink })).toBeNull();
 
@@ -114,9 +114,7 @@ describe("EntryCollectedNumbersGuideDialog", () => {
     );
     goToStep(1);
 
-    fireEvent.click(
-      screen.getByRole("button", { name: ENTRY_GUIDE_MESSAGES.numberGuide.helpLink })
-    );
+    fireEvent.click(screen.getByRole("button", { name: ENTRY_MESSAGES_KO.numberGuide.helpLink }));
 
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
     expect(onHelpOpen).toHaveBeenCalledOnce();

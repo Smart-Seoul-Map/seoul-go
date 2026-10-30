@@ -1,7 +1,7 @@
 import { Buffer } from "node:buffer";
 import { expect, test, type Page } from "@playwright/test";
 
-import { ENTRY_GUIDE_MESSAGES } from "../../src/features/entry-exploration/config/entryGuideMessages";
+import { ENTRY_MESSAGES_KO } from "../../src/features/entry-exploration/config/entryMessages.ko";
 import { GUIDE_HELP_MESSAGES } from "../../src/features/guide/config/guideHelpMessages";
 import { GUIDE_OWN_MESSAGES_KO } from "../../src/features/guide/config/guideMessages.ko";
 import {
@@ -333,13 +333,13 @@ test.describe("인트로", () => {
     await page.getByRole("button", { name: "내 번호 열기, 0개 획득", exact: true }).click();
     await page.getByRole("button", { name: "번호 안내", exact: true }).click();
     const numberGuide = page.getByRole("dialog", {
-      name: ENTRY_GUIDE_MESSAGES.numberGuide.title,
+      name: ENTRY_MESSAGES_KO.numberGuide.title,
       exact: true,
     });
     await expect(numberGuide).toBeVisible();
 
     await numberGuide
-      .getByRole("button", { name: ENTRY_GUIDE_MESSAGES.numberGuide.helpLink, exact: true })
+      .getByRole("button", { name: ENTRY_MESSAGES_KO.numberGuide.helpLink, exact: true })
       .click();
 
     await expect(numberGuide).toHaveCount(0);

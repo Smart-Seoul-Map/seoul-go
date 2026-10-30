@@ -11,6 +11,7 @@ import {
 import { toCharacterModelRotationRadians } from "@shared/lib/character/characterModelRotation";
 import type { CharacterMovementModelKey } from "@shared/lib/character/useCharacterMovementController";
 import { useCharacterMovementController } from "@shared/lib/character/useCharacterMovementController";
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import {
   createSceneCameraTransition,
   updateSceneCameraTransition,
@@ -25,6 +26,7 @@ import {
 } from "../config/entryExplorationSceneConfig";
 import { ENTRY_EXPLORATION_SCENE_OBJECTS } from "../config/entryExplorationSceneObjects";
 import { ENTRY_INTRO_LAYOUTS } from "../config/entryIntroLayout";
+import { ENTRY_MESSAGES } from "../config/entryMessages";
 import {
   updateClosestEntryExplorationPlaceVisit,
   type EntryExplorationPlaceVisit,
@@ -131,6 +133,11 @@ export function useEntryExplorationThreeScene({
   placesRef.current = places;
   const placeVisitsRef = useRef(placeVisits);
   placeVisitsRef.current = placeVisits;
+  // 장면은 언어가 바뀌어도 다시 만들지 않는다. 명령형으로 붙이는 접근 이름은 ref로 최신 문구를 읽는다.
+  const sceneMessages = useLocalizedMessages(ENTRY_MESSAGES).scene;
+  const sceneMessagesRef = useRef(sceneMessages);
+  sceneMessagesRef.current = sceneMessages;
+  const editionSceneryRef = useRef<ReturnType<typeof createEntryEditionScenery> | null>(null);
   const startPendingIntroRef = useRef<(() => void) | null>(null);
   const currentModelKeyRef = useRef<CharacterMovementModelKey>("idlePrimary");
   const headingRadiansRef = useRef(0);
@@ -208,7 +215,7 @@ export function useEntryExplorationThreeScene({
         return;
       }
 
-      handles.renderer.domElement.setAttribute("aria-label", "서울 탐방 공간");
+      handles.renderer.domElement.setAttribute("aria-label", sceneMessagesRef.current.space);
       handles.renderer.domElement.removeAttribute("aria-busy");
       handles.renderer.domElement.removeAttribute("aria-disabled");
       handles.renderer.domElement.removeAttribute("role");
@@ -377,7 +384,7 @@ export function useEntryExplorationThreeScene({
     container.append(renderer.domElement);
     container.append(labels.domElement);
     renderer.domElement.tabIndex = 0;
-    renderer.domElement.setAttribute("aria-label", "서울 탐방 시작하기");
+    renderer.domElement.setAttribute("aria-label", sceneMessagesRef.current.start);
     renderer.domElement.setAttribute("aria-disabled", "true");
     renderer.domElement.setAttribute("role", "button");
 
@@ -446,11 +453,16 @@ export function useEntryExplorationThreeScene({
         return false;
       }
 
-      editionScenery = createEntryEditionScenery(entryPlaces, (destination) => {
-        if (introStatusRef.current !== "ready" || hasActiveSceneInteraction()) return;
-        if (onPlacePanelDismissRef.current?.()) return;
-        movementRef.current.moveTo({ x: destination.x, z: destination.z });
-      });
+      editionScenery = createEntryEditionScenery(
+        entryPlaces,
+        (destination) => {
+          if (introStatusRef.current !== "ready" || hasActiveSceneInteraction()) return;
+          if (onPlacePanelDismissRef.current?.()) return;
+          movementRef.current.moveTo({ x: destination.x, z: destination.z });
+        },
+        (placeName) => sceneMessagesRef.current.visitPlace(placeName)
+      );
+      editionSceneryRef.current = editionScenery;
       surroundings.add(editionScenery.object);
       editionScenery.landmarks.forEach((landmark, placeId) =>
         visitLandmarks.set(placeId, landmark)
@@ -488,7 +500,7 @@ export function useEntryExplorationThreeScene({
       introHiddenObjects.forEach((object) => (object.visible = true));
       sceneHandlesRef.current.character.visible = true;
       renderer.domElement.style.cursor = "default";
-      renderer.domElement.setAttribute("aria-label", "서울 탐방 공간");
+      renderer.domElement.setAttribute("aria-label", sceneMessagesRef.current.space);
       renderer.domElement.setAttribute("aria-busy", "true");
       renderer.domElement.setAttribute("aria-disabled", "true");
       cameraTransitionRef.current = createSceneCameraTransition({
@@ -745,6 +757,7 @@ export function useEntryExplorationThreeScene({
       startPendingIntroRef.current = null;
       scenery.dispose();
       editionScenery?.dispose();
+      editionSceneryRef.current = null;
       labels.domElement.remove();
       archeryRange.dispose();
       decorations.dispose();
@@ -782,4 +795,13 @@ export function useEntryExplorationThreeScene({
     updateSceneInteractions,
     updateSceneInteractionTriggers,
   ]);
+
+  // 언어를 바꾸면 이미 만든 캔버스·장소 버튼의 접근 이름만 고친다(위 장면 effect의 deps에는 문구를 넣지 않는다).
+  useEffect(() => {
+    sceneHandlesRef.current?.renderer.domElement.setAttribute(
+      "aria-label",
+      introStatusRef.current === "waiting" ? sceneMessages.start : sceneMessages.space
+    );
+    editionSceneryRef.current?.relabel();
+  }, [sceneMessages]);
 }

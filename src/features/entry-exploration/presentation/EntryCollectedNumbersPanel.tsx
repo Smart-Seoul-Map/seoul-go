@@ -1,11 +1,13 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactElement, SyntheticEvent } from "react";
 
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { AppBadge } from "@shared/ui/badge";
 import { AppBox } from "@shared/ui/box";
 import { AppButton, AppIconButton } from "@shared/ui/button";
 import { AppText } from "@shared/ui/typography";
 
+import { ENTRY_MESSAGES } from "../config/entryMessages";
 import type { EntryNumberRewardRow } from "../domain/entryNumberReward";
 import closeIcon from "../../../assets/icons/close.svg";
 import dicesIcon from "../../../assets/icons/dices.svg";
@@ -33,6 +35,7 @@ export function EntryCollectedNumbersPanel({
   onGuideOpenChange,
   onHelpOpen,
 }: EntryCollectedNumbersPanelProps): ReactElement {
+  const messages = useLocalizedMessages(ENTRY_MESSAGES).numbersPanel;
   const [openState, setOpenState] = useState<OpenState>("closed");
   const [seenCount, setSeenCount] = useState(rows.length);
   const [wasCharacterMoving, setWasCharacterMoving] = useState(isCharacterMoving);
@@ -42,7 +45,6 @@ export function EntryCollectedNumbersPanel({
   const panelRef = useRef<HTMLElement>(null);
   const listRef = useRef<HTMLElement>(null);
   const isOpen = openState !== "closed";
-  const countLabel = `${rows.length}개 획득`;
 
   if (rows.length !== seenCount) {
     setSeenCount(rows.length);
@@ -125,17 +127,17 @@ export function EntryCollectedNumbersPanel({
             ref={triggerRef}
             size="md"
             variant="ghost"
-            aria-label={`내 번호 ${isOpen ? "접기" : "열기"}, ${countLabel}`}
+            aria-label={messages.toggle(isOpen, rows.length)}
             aria-expanded={isOpen}
             aria-controls={`${id}-content`}
-            title="내 번호"
+            title={messages.trigger}
             className="entry-collected-numbers-trigger"
             onClick={() => setIsOpen(!isOpen)}
           >
             <NumbersIcon />
             <span className="entry-collected-numbers-trigger-label">
               <AppText as="span" role="supporting" id={`${id}-title`}>
-                번호
+                {messages.title}
               </AppText>
             </span>
           </AppButton>
@@ -143,7 +145,7 @@ export function EntryCollectedNumbersPanel({
             <button
               type="button"
               className="entry-collected-numbers-guide-button"
-              aria-label="번호 안내"
+              aria-label={messages.guideButton}
               aria-haspopup="dialog"
               onClick={() => onGuideOpenChange?.(true)}
             >
@@ -151,7 +153,11 @@ export function EntryCollectedNumbersPanel({
             </button>
           )}
           <div className="entry-collected-numbers-close" aria-hidden={!isOpen} inert={!isOpen}>
-            <AppIconButton ariaLabel="내 번호 접기" size="nav" onClick={() => setIsOpen(false)}>
+            <AppIconButton
+              ariaLabel={messages.collapse}
+              size="nav"
+              onClick={() => setIsOpen(false)}
+            >
               <img src={closeIcon} alt="" width="28" height="28" />
             </AppIconButton>
           </div>
@@ -166,7 +172,7 @@ export function EntryCollectedNumbersPanel({
             {rows.length === 0 ? (
               <AppBox px="spacing.4" py="spacing.5" className="entry-collected-numbers-empty">
                 <AppText role="supporting" tone="muted">
-                  아직 획득한 번호가 없어요.
+                  {messages.empty}
                 </AppText>
               </AppBox>
             ) : (
@@ -175,7 +181,7 @@ export function EntryCollectedNumbersPanel({
                 ref={(element) => {
                   listRef.current = element;
                 }}
-                aria-label="획득한 숫자"
+                aria-label={messages.listLabel}
                 tabIndex={0}
                 className="entry-collected-numbers-list"
                 px="spacing.4"

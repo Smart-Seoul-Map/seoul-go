@@ -11,7 +11,7 @@ import { entryNumberRewardStore } from "../application/useEntryNumberRewardStore
 import { loadEntryNumberRewards } from "../data/entryNumberRewardStorage";
 import { ENTRY_TEST_PLACES } from "../testing/entryEditionFixtures";
 import { ENTRY_HANOK_PLACE, ENTRY_HANOK_PLACE_ID } from "../config/entryAssetPlaces";
-import { ENTRY_GUIDE_MESSAGES } from "../config/entryGuideMessages";
+import { ENTRY_MESSAGES_KO } from "../config/entryMessages.ko";
 import { ENTRY_GUIDE_SEEN_STORAGE_KEY } from "../data/entryGuideStorage";
 const FIRST_PLACE_ID = ENTRY_TEST_PLACES[0].id;
 const SECOND_PLACE_ID = ENTRY_TEST_PLACES[1].id;
@@ -72,7 +72,7 @@ describe("EntryExplorationPage", () => {
     startExploration();
     expect(gridOptions.getCollectedNumbers?.()).toEqual([]);
     act(() => gridOptions.onDartEntryBlocked?.());
-    expect(screen.getByText(ENTRY_GUIDE_MESSAGES.toast.numberRequired)).toBeTruthy();
+    expect(screen.getByText(ENTRY_MESSAGES_KO.toast.numberRequired)).toBeTruthy();
   });
 
   test("explains how to unlock the grid when the roulette entry is rejected", () => {
@@ -80,8 +80,8 @@ describe("EntryExplorationPage", () => {
     startExploration();
     trackMock.mockClear();
     act(() => gridOptions.onRouletteEntryBlocked?.());
-    expect(screen.getByText(ENTRY_GUIDE_MESSAGES.toast.rouletteNumberRequired)).toBeTruthy();
-    expect(screen.queryByText(ENTRY_GUIDE_MESSAGES.toast.numberRequired)).toBeNull();
+    expect(screen.getByText(ENTRY_MESSAGES_KO.toast.rouletteNumberRequired)).toBeTruthy();
+    expect(screen.queryByText(ENTRY_MESSAGES_KO.toast.numberRequired)).toBeNull();
     expect(trackMock).toHaveBeenCalledExactlyOnceWith({ name: "entry_roulette_blocked" });
   });
 
@@ -181,7 +181,7 @@ describe("EntryExplorationPage", () => {
     expect(screen.getByRole("button", { name: DART_TOAST_ACTION })).toBeTruthy();
     expect(screen.getByRole("button", { name: "내 번호 접기, 2개 획득" })).toBeTruthy();
     expect(getNumberRowTexts()).toEqual(["해방촌신흥시장|54", "해방촌신흥시장|49"]);
-    expect(getSpeechText()).toContain(ENTRY_GUIDE_MESSAGES.speech.firstNumber([54, 49]));
+    expect(getSpeechText()).toContain(ENTRY_MESSAGES_KO.speech.firstNumber([54, 49]));
     expect(loadEntryNumberRewards()).toEqual([FIRST_REWARD]);
     expect(router.state.location.pathname).toBe("/");
   });
@@ -431,7 +431,7 @@ describe("EntryExplorationPage", () => {
       placeVisits?.[FIRST_PLACE_ID].update({ x: 10, z: 20 }, { x: 10, z: 20 });
     });
     fireEvent.click(screen.getByRole("button", { name: "닫기" }));
-    expect(getSpeechText()).toContain(ENTRY_GUIDE_MESSAGES.speech.firstNumber([54, 49]));
+    expect(getSpeechText()).toContain(ENTRY_MESSAGES_KO.speech.firstNumber([54, 49]));
 
     act(() => characterMovingChange?.(true));
     expect(getSpeechText()).toBe("");
@@ -455,11 +455,11 @@ describe("EntryExplorationPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "닫기" }));
 
     expect(screen.queryByRole("dialog", { name: "번호 안내" })).toBeNull();
-    expect(getSpeechText()).toContain(ENTRY_GUIDE_MESSAGES.speech.intro);
+    expect(getSpeechText()).toContain(ENTRY_MESSAGES_KO.speech.intro);
   });
 
   test("reopens the number guide from the ! button and pauses Haechi's line until it closes", () => {
-    const firstNumberLine = ENTRY_GUIDE_MESSAGES.speech.firstNumber([54, 49]);
+    const firstNumberLine = ENTRY_MESSAGES_KO.speech.firstNumber([54, 49]);
     renderEntryExplorationPage();
     startExploration();
     act(() => characterMovingChange?.(false));
@@ -615,9 +615,7 @@ describe("EntryExplorationPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "내 번호 열기, 0개 획득" }));
     fireEvent.click(screen.getByRole("button", { name: "번호 안내" }));
 
-    fireEvent.click(
-      screen.getByRole("button", { name: ENTRY_GUIDE_MESSAGES.numberGuide.helpLink })
-    );
+    fireEvent.click(screen.getByRole("button", { name: ENTRY_MESSAGES_KO.numberGuide.helpLink }));
 
     expect(onHelpOpen).toHaveBeenCalledOnce();
     expect(screen.queryByRole("dialog", { name: "번호 안내" })).toBeNull();
@@ -632,7 +630,7 @@ describe("EntryExplorationPage", () => {
 
     expect(screen.getByRole("dialog", { name: "번호 안내" })).toBeTruthy();
     expect(
-      screen.queryByRole("button", { name: ENTRY_GUIDE_MESSAGES.numberGuide.helpLink })
+      screen.queryByRole("button", { name: ENTRY_MESSAGES_KO.numberGuide.helpLink })
     ).toBeNull();
   });
 });

@@ -1,5 +1,8 @@
 import { useEffect, useState, type ReactElement } from "react";
 
+import { APP_MESSAGES } from "@app/i18n/appMessages";
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
+import { useLocale } from "@shared/lib/i18n/localeStore";
 import {
   EntryExplorationPage,
   getEntryAssetPlace,
@@ -18,7 +21,7 @@ import { AppIconButton } from "@shared/ui/button";
 import closeIcon from "../../assets/icons/close.svg";
 
 import { GUIDE_MESSAGES_KO } from "./guideMessages";
-import { SELECTION_YEAR_HELP_LABEL, SEOUL_EDITION25_GUIDE_TOPIC_ID } from "./guideTopicLinks";
+import { SEOUL_EDITION25_GUIDE_TOPIC_ID } from "./guideTopicLinks";
 
 import "./EntryExplorationRoute.css";
 
@@ -37,16 +40,18 @@ function EntryPlacePanelActions({
   onClose,
   onSelectionYearHelp,
 }: Pick<EntryPlacePanelProps, "place" | "onClose" | "onSelectionYearHelp">): ReactElement {
+  const messages = useLocalizedMessages(APP_MESSAGES);
+
   return (
     <>
       <PlaceDetailHeaderMeta
         selectionYear={place.selectionYear}
         help={
-          <GuideHelpButton ariaLabel={SELECTION_YEAR_HELP_LABEL} onClick={onSelectionYearHelp} />
+          <GuideHelpButton ariaLabel={messages.selectionYearHelp} onClick={onSelectionYearHelp} />
         }
       />
       <div className="PlaceDetailToolbar">
-        <AppIconButton ariaLabel="장소 정보 닫기" size="md" onClick={onClose}>
+        <AppIconButton ariaLabel={messages.entryPlaceClose} size="md" onClick={onClose}>
           <img className="EntryPlacePanelCloseIcon" src={closeIcon} alt="" />
         </AppIconButton>
       </div>
@@ -94,6 +99,7 @@ function EntryPlacePanel({
 }
 
 export function EntryExplorationRoute(): ReactElement {
+  const locale = useLocale();
   const query = useSeoulEditionPlacesQuery();
   const places = useEntryEditionSelection(query.data);
   const guide = useGuideHelp();
@@ -124,7 +130,7 @@ export function EntryExplorationRoute(): ReactElement {
         />
       )}
       renderPlacePanel={({ placeId, ...props }) => {
-        const assetPlace = getEntryAssetPlace(placeId);
+        const assetPlace = getEntryAssetPlace(placeId, locale);
         if (assetPlace) {
           return (
             <EntryPlacePanel

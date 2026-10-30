@@ -10,6 +10,7 @@ import {
 } from "react";
 
 import { getSelectionYearBadgeTone } from "@shared/constants/selectionYearBadge";
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { AppBadge } from "@shared/ui/badge";
 import { AppBox } from "@shared/ui/box";
 import { AppHStack } from "@shared/ui/layout";
@@ -22,6 +23,7 @@ import type {
 import type { EntryExplorationDartViewportRect } from "../application/entryExplorationSeoulTileMapViewInteraction";
 import { ENTRY_EXPLORATION_DART_ROULETTE_CONFIG } from "../config/entryExplorationDartRouletteConfig";
 import { ENTRY_EXPLORATION_SEOUL_TILE_MAP_VIEW_CONFIG } from "../config/entryExplorationSeoulTileMapViewConfig";
+import { ENTRY_MESSAGES } from "../config/entryMessages";
 import { SEOUL_GRID_MAP_CONFIG } from "../config/seoulGridNumberConfig";
 import type { EntryNumberRewardCell } from "../domain/entryNumberReward";
 import { isSeoulGridCellValid, type SeoulGridCell } from "../domain/seoulGridNumber";
@@ -74,6 +76,7 @@ export function EntryExplorationDartRouletteBoard({
   onStart,
   visitedPlaces = EMPTY_VISITED_PLACES,
 }: EntryExplorationDartRouletteBoardProps): ReactElement {
+  const messages = useLocalizedMessages(ENTRY_MESSAGES).roulette;
   const { activeCell, layout, win } = board;
   const restMapRect = layout?.restMapRect ?? null;
   const boardRef = useRef<HTMLDivElement>(null);
@@ -201,7 +204,7 @@ export function EntryExplorationDartRouletteBoard({
                 <button
                   key={toCellKey(cell)}
                   type="button"
-                  aria-label={`${visitedPlace.placeName} 정보 보기`}
+                  aria-label={messages.visitedPlaceInfo(visitedPlace.placeName)}
                   data-visited="true"
                   disabled={!isInfoAvailable}
                   onClick={(event) => handleVisitedCellClick(event, visitedPlace.placeId)}

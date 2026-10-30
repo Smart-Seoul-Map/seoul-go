@@ -2,7 +2,7 @@ import { readFileSync } from "node:fs";
 import { join } from "node:path";
 import { expect, test, type Page, type TestInfo } from "@playwright/test";
 
-import { ENTRY_GUIDE_MESSAGES } from "../../src/features/entry-exploration/config/entryGuideMessages";
+import { ENTRY_MESSAGES_KO } from "../../src/features/entry-exploration/config/entryMessages.ko";
 import {
   approachIntroPlace,
   INTRO_PLACE_NAME,
@@ -10,7 +10,7 @@ import {
   startIntro,
 } from "./helpers/introEdition";
 
-const MESSAGES = ENTRY_GUIDE_MESSAGES;
+const MESSAGES = ENTRY_MESSAGES_KO;
 const DESKTOP = { width: 1366, height: 900 };
 // Wider than the 16:9 PC layout, so the scene uses the PC layout positions as they are.
 const WIDE_DESKTOP = { width: 1800, height: 900 };

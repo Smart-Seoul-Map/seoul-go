@@ -1,6 +1,7 @@
 import { useState, type ReactElement } from "react";
 
 import { track } from "@shared/lib/analytics/analytics";
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { AppBox } from "@shared/ui/box";
 import { AppButton, AppTextButton } from "@shared/ui/button";
 import { AppDialog } from "@shared/ui/dialog";
@@ -12,7 +13,7 @@ import compassIcon from "../../../assets/icons/compass.svg";
 import documentIcon from "../../../assets/icons/document.svg";
 import externalLinkIcon from "../../../assets/icons/external-link.svg";
 import heroImage from "../../../assets/entry-exploration/numbers-guide-hero.webp";
-import { ENTRY_GUIDE_MESSAGES } from "../config/entryGuideMessages";
+import { ENTRY_MESSAGES } from "../config/entryMessages";
 import { ENTRY_NATIONAL_POINT_LINK } from "../config/entryNationalPointLink";
 
 import "./EntryCollectedNumbersGuideDialog.css";
@@ -29,9 +30,6 @@ const GUIDE_CARD = {
   borderRadius: "radius.4",
 } as const;
 
-const MESSAGES = ENTRY_GUIDE_MESSAGES.numberGuide;
-const LAST_STEP = MESSAGES.steps.length - 1;
-
 type EntryCollectedNumbersGuideDialogProps = {
   open: boolean;
   onOpenChange: (open: boolean) => void;
@@ -45,6 +43,8 @@ export function EntryCollectedNumbersGuideDialog({
   onOpenChange,
   onHelpOpen,
 }: EntryCollectedNumbersGuideDialogProps): ReactElement {
+  const messages = useLocalizedMessages(ENTRY_MESSAGES).numberGuide;
+  const lastStep = messages.steps.length - 1;
   const [step, setStep] = useState(0);
   const [wasOpen, setWasOpen] = useState(open);
   if (open !== wasOpen) {
@@ -53,21 +53,21 @@ export function EntryCollectedNumbersGuideDialog({
   }
 
   const close = (): void => {
-    track({ name: "entry_guide_close", step: step + 1, completed: step === LAST_STEP });
+    track({ name: "entry_guide_close", step: step + 1, completed: step === lastStep });
     onOpenChange(false);
   };
   const openHelp = (): void => {
     close();
     onHelpOpen?.();
   };
-  const currentStep = MESSAGES.steps[step];
+  const currentStep = messages.steps[step];
 
   return (
     <AppDialog
       open={open}
       title={
         <AppBox as="span" className="entry-numbers-guide-title">
-          {MESSAGES.title}
+          {messages.title}
         </AppBox>
       }
       closeOnInteractOutside
@@ -75,7 +75,7 @@ export function EntryCollectedNumbersGuideDialog({
         if (!nextOpen) close();
       }}
       closeAction={{
-        ariaLabel: "닫기",
+        ariaLabel: messages.close,
         onClick: close,
         children: <img src={closeIcon} alt="" width="28" height="28" />,
       }}
@@ -83,16 +83,16 @@ export function EntryCollectedNumbersGuideDialog({
         <>
           {step > 0 && (
             <AppButton variant="secondary" size="lg" onClick={() => setStep(step - 1)}>
-              {MESSAGES.previous}
+              {messages.previous}
             </AppButton>
           )}
-          {step < LAST_STEP ? (
+          {step < lastStep ? (
             <AppButton variant="primary" size="lg" onClick={() => setStep(step + 1)}>
-              {MESSAGES.next}
+              {messages.next}
             </AppButton>
           ) : (
             <AppButton variant="primary" size="lg" onClick={close}>
-              {MESSAGES.finish}
+              {messages.finish}
             </AppButton>
           )}
         </>
@@ -101,8 +101,8 @@ export function EntryCollectedNumbersGuideDialog({
       <AppBox className="entry-numbers-guide">
         <AppVStack gap="sm">
           <AppBox as="header" className="entry-numbers-guide-step">
-            <ol className="entry-numbers-guide-progress" aria-label="안내 단계">
-              {MESSAGES.steps.map((item, index) => (
+            <ol className="entry-numbers-guide-progress" aria-label={messages.progressLabel}>
+              {messages.steps.map((item, index) => (
                 <li
                   key={item.title}
                   aria-current={index === step ? "step" : undefined}
@@ -120,15 +120,15 @@ export function EntryCollectedNumbersGuideDialog({
             </AppText>
           </AppBox>
           {step === 1 && <NumberStepContent />}
-          {step === LAST_STEP && (
+          {step === lastStep && (
             <AppBox {...GUIDE_CARD} as="section">
               <GuideBadge />
-              <AppText role="supporting">{MESSAGES.lineTip}</AppText>
+              <AppText role="supporting">{messages.lineTip}</AppText>
             </AppBox>
           )}
           {onHelpOpen && (
             <AppTextButton size="sm" variant="brand" onClick={openHelp}>
-              {MESSAGES.helpLink}
+              {messages.helpLink}
             </AppTextButton>
           )}
         </AppVStack>
@@ -149,24 +149,26 @@ function GuideBadge(): ReactElement {
 }
 
 function NumberStepContent(): ReactElement {
+  const messages = useLocalizedMessages(ENTRY_MESSAGES).numberGuide;
+
   return (
     <>
       <AppBox className="entry-numbers-guide-hero">
-        <img src={heroImage} alt={MESSAGES.heroAlt} width="676" height="664" />
+        <img src={heroImage} alt={messages.heroAlt} width="676" height="664" />
         <AppBox className="entry-numbers-guide-caption">
           <AppText as="span" role="supporting" align="center">
-            {MESSAGES.heroCaption}
+            {messages.heroCaption}
           </AppText>
         </AppBox>
       </AppBox>
       <AppBox {...GUIDE_CARD} as="section">
         <GuideBadge />
         <AppText>
-          <span className="entry-numbers-guide-line">{MESSAGES.clueLead}</span>
+          <span className="entry-numbers-guide-line">{messages.clueLead}</span>
           <span className="entry-numbers-guide-line">
-            {MESSAGES.cluePrefix}
-            <span className="entry-numbers-guide-accent">{MESSAGES.clueAccent}</span>
-            {MESSAGES.clueSuffix}
+            {messages.cluePrefix}
+            <span className="entry-numbers-guide-accent">{messages.clueAccent}</span>
+            {messages.clueSuffix}
           </span>
         </AppText>
       </AppBox>
@@ -180,10 +182,10 @@ function NumberStepContent(): ReactElement {
         <AppBox className="entry-numbers-guide-national">
           <AppVStack>
             <AppHeading as="h3" size="sm" tone="brand">
-              {MESSAGES.nationalPointTitle}
+              {messages.nationalPointTitle}
             </AppHeading>
             <AppText as="span" role="supporting" tone="muted">
-              {MESSAGES.nationalPointDescription}
+              {messages.nationalPointDescription}
             </AppText>
           </AppVStack>
         </AppBox>
@@ -192,7 +194,7 @@ function NumberStepContent(): ReactElement {
           href={ENTRY_NATIONAL_POINT_LINK.href}
           target="_blank"
           rel="noopener noreferrer"
-          aria-label={ENTRY_NATIONAL_POINT_LINK.label}
+          aria-label={messages.nationalPointLinkLabel}
         >
           <img src={externalLinkIcon} alt="" width="24" height="24" />
         </a>

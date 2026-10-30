@@ -1,14 +1,19 @@
-/* 도움말 입구: PC는 오른쪽 위(번호 패널·시작 지점 뽑기는 아래 모서리). 위치 잠정. */
+/* 언어 전환·도움말 입구: PC는 오른쪽 위에 [언어][입구] 가로 줄(번호 패널·시작 지점 뽑기는 아래 모서리). 위치 잠정. */
 .entry-exploration-help {
+  display: flex;
+  align-items: center;
+  gap: var(--sg-spacing-2);
   position: absolute;
   z-index: 10;
   top: calc(var(--sg-spacing-4) + var(--sg-safe-area-top));
   right: calc(var(--sg-spacing-4) + env(safe-area-inset-right, 0px));
 }
 
-/* 모바일은 오른쪽 위 '시작 지점 뽑기'(md 40px) 바로 아래에 둔다. */
+/* 모바일은 오른쪽 위 '시작 지점 뽑기'(md 40px) 바로 아래에 세로로 둔다(펼친 번호 패널과 겹치지 않게). */
 @media (max-width: 860px) {
   .entry-exploration-help {
+    flex-direction: column;
+    align-items: flex-end;
     top: calc(
       var(--sg-spacing-4) + var(--sg-button-height-md) + var(--sg-spacing-2) +
         var(--sg-safe-area-top)

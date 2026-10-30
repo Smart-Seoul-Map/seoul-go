@@ -6,7 +6,8 @@ import { useNavigate } from "react-router-dom";
 import { createDistrictExplorationPath } from "@shared/constants/path";
 import { getSeoulDistrictById } from "@shared/constants/seoulDistrict";
 import { track } from "@shared/lib/analytics/analytics";
-import { HAECHI_CHARACTER_NAME } from "@shared/lib/character/haechiCharacterModel";
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
+import { AppLocaleSwitch } from "@shared/ui/locale-switch";
 import { AppSpeechBubble } from "@shared/ui/speech-bubble";
 import { useAppToast } from "@shared/ui/toast";
 
@@ -31,7 +32,7 @@ import {
   getEntryNumberRewardRows,
 } from "../domain/entryNumberReward";
 import { useEntryCharacterSpeech } from "../application/useEntryCharacterSpeech";
-import { ENTRY_GUIDE_MESSAGES } from "../config/entryGuideMessages";
+import { ENTRY_MESSAGES } from "../config/entryMessages";
 import { hasSeenEntryGuide, markEntryGuideSeen } from "../data/entryGuideStorage";
 import "./entry-edition-places.css";
 import "./entry-exploration-help.css";
@@ -65,6 +66,7 @@ export function EntryExplorationPage({
   renderHelpPanel,
   renderPlacePanel,
 }: EntryExplorationPageProps): ReactElement {
+  const messages = useLocalizedMessages(ENTRY_MESSAGES);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const navigate = useNavigate();
   const { showToast, clearToasts } = useAppToast();
@@ -145,9 +147,9 @@ export function EntryExplorationPage({
   );
   const showNumberRewardToast = (): void => {
     showToast({
-      message: ENTRY_GUIDE_MESSAGES.toast.numberReward,
+      message: messages.toast.numberReward,
       status: "success",
-      actionLabel: ENTRY_GUIDE_MESSAGES.toast.numberRewardAction,
+      actionLabel: messages.toast.numberRewardAction,
       onAction: () => {
         track({ name: "entry_number_reward_action" });
         dismissOpenPanel();
@@ -163,7 +165,7 @@ export function EntryExplorationPage({
     onDartEntryBlocked: () => {
       track({ name: "entry_dart_blocked" });
       setHasDartBlocked(true);
-      showToast({ message: ENTRY_GUIDE_MESSAGES.toast.numberRequired });
+      showToast({ message: messages.toast.numberRequired });
     },
     onDartTargetHoverChange,
     onDartThrowResult,
@@ -172,7 +174,7 @@ export function EntryExplorationPage({
     onRouletteCameraSettled,
     onRouletteEntryBlocked: () => {
       track({ name: "entry_roulette_blocked" });
-      showToast({ message: ENTRY_GUIDE_MESSAGES.toast.rouletteNumberRequired });
+      showToast({ message: messages.toast.rouletteNumberRequired });
     },
     onRouletteHighlight,
     onRouletteLayoutChange,
@@ -221,7 +223,7 @@ export function EntryExplorationPage({
     <main className="entry-exploration-page" data-dart-target={dartShot.isTargetHovered}>
       <div
         ref={containerRef}
-        aria-label="서울고 탐색 진입 화면"
+        aria-label={messages.page.sceneLabel}
         className="entry-exploration-scene"
       />
       {isRouletteView && (
@@ -269,16 +271,18 @@ export function EntryExplorationPage({
         onClick={onRequestRouletteView}
         placement="corner"
       >
-        시작 지점 뽑기
+        {messages.page.startPointButton}
       </EntryExplorationSceneButton>
-      {isHelpEntryVisible && helpEntry && (
+      {/* 언어 전환은 시작 화면에도 보이고, 도움말 입구는 탐방을 시작한 뒤에만 보인다. */}
+      {!dartShot.isGuideVisible && (
         <div
           className="entry-exploration-help"
           onClick={stopSceneInput}
           onPointerDown={stopSceneInput}
           onWheel={stopSceneInput}
         >
-          {helpEntry}
+          <AppLocaleSwitch />
+          {isHelpEntryVisible && helpEntry}
         </div>
       )}
       {hasStarted && renderPlacePanel?.(panelProps)}
@@ -289,7 +293,7 @@ export function EntryExplorationPage({
       })}
       {characterSpeech.message &&
         createPortal(
-          <AppSpeechBubble speaker={HAECHI_CHARACTER_NAME} message={characterSpeech.message} />,
+          <AppSpeechBubble speaker={messages.speech.speaker} message={characterSpeech.message} />,
           characterSpeech.anchor.element
         )}
     </main>

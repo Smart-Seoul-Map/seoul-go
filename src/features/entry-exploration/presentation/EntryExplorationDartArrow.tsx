@@ -1,12 +1,15 @@
 import { useEffect, useRef, useState } from "react";
 import type { ReactElement } from "react";
 
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
+
 import type {
   EntryExplorationDartThrowResult,
   EntryExplorationDartViewportPoint,
 } from "../application/entryExplorationSeoulTileMapViewInteraction";
 import { ENTRY_EXPLORATION_TEXTURE_ASSETS } from "../config/entryExplorationAssets";
 import { ENTRY_EXPLORATION_DART_CONFIG } from "../config/entryExplorationDartConfig";
+import { ENTRY_MESSAGES } from "../config/entryMessages";
 import {
   getEntryExplorationDartAimRotation,
   getEntryExplorationDartFlightFrame,
@@ -112,6 +115,7 @@ export function EntryExplorationDartArrow({
   onThrow,
   shot,
 }: EntryExplorationDartArrowProps): ReactElement | null {
+  const messages = useLocalizedMessages(ENTRY_MESSAGES).dart;
   const [isLanded, setIsLanded] = useState(false);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const arrowRef = useRef<HTMLButtonElement | null>(null);
@@ -240,7 +244,7 @@ export function EntryExplorationDartArrow({
 
       <button
         ref={arrowRef}
-        aria-label="화살 쏘기"
+        aria-label={messages.shootArrow}
         className="entry-exploration-dart-arrow__arrow"
         data-landed={isLanded}
         onClick={onThrow}

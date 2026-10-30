@@ -2,8 +2,10 @@ import { useCallback, useRef, useState } from "react";
 import type { CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 
 import { createCharacterSpeechAnchor } from "@shared/lib/character/characterSpeechAnchor";
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 
-import { ENTRY_GUIDE_MESSAGES } from "../config/entryGuideMessages";
+import { ENTRY_MESSAGES } from "../config/entryMessages";
+import type { EntryMessages } from "../config/entryMessages.ko";
 
 type UseEntryCharacterSpeechOptions = {
   hasStarted: boolean;
@@ -28,6 +30,7 @@ export function useEntryCharacterSpeech({
   isDartActive,
   isPaused,
 }: UseEntryCharacterSpeechOptions): EntryCharacterSpeech {
+  const messages = useLocalizedMessages(ENTRY_MESSAGES).speech;
   const [anchor] = useState(createCharacterSpeechAnchor);
   const [line, setLine] = useState<EntryCharacterSpeechLine>({ key: "intro" });
   const [status, setStatus] = useState<SpeechStatus>("pending");
@@ -55,13 +58,15 @@ export function useEntryCharacterSpeech({
   }
 
   // Pausing only hides the bubble; the line keeps its status and shows again once resumed.
-  const message = status === "visible" && !isPaused ? toSpeechMessage(line) : null;
+  const message = status === "visible" && !isPaused ? toSpeechMessage(line, messages) : null;
 
   return { anchor, message, handleCharacterMovingChange, say };
 }
 
-function toSpeechMessage(line: EntryCharacterSpeechLine): string {
-  return line.key === "intro"
-    ? ENTRY_GUIDE_MESSAGES.speech.intro
-    : ENTRY_GUIDE_MESSAGES.speech.firstNumber(line.numbers);
+// 대사는 줄 key만 상태로 두고 문구는 그릴 때 만든다. 언어를 바꾸면 떠 있는 대사도 바로 바뀐다.
+function toSpeechMessage(
+  line: EntryCharacterSpeechLine,
+  messages: EntryMessages["speech"]
+): string {
+  return line.key === "intro" ? messages.intro : messages.firstNumber(line.numbers);
 }

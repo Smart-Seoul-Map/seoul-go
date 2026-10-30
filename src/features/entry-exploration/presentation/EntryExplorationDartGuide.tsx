@@ -1,6 +1,8 @@
 import type { ReactElement } from "react";
 
-import { getSeoulDistrictById } from "@shared/constants/seoulDistrict";
+import { getSeoulDistrictById, getSeoulDistrictDisplayName } from "@shared/constants/seoulDistrict";
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
+import { useLocale } from "@shared/lib/i18n/localeStore";
 import { AppBadge } from "@shared/ui/badge";
 import { AppBox } from "@shared/ui/box";
 import { AppButton, AppIconButton } from "@shared/ui/button";
@@ -13,6 +15,7 @@ import type {
   EntryExplorationDartThrowResult,
   EntryExplorationDartViewKind,
 } from "../application/entryExplorationSeoulTileMapViewInteraction";
+import { ENTRY_MESSAGES } from "../config/entryMessages";
 
 import "./EntryExplorationDartGuide.css";
 
@@ -41,6 +44,7 @@ export function EntryExplorationDartGuide({
   shotResult,
   viewKind = "arrow",
 }: EntryExplorationDartGuideProps): ReactElement | null {
+  const messages = useLocalizedMessages(ENTRY_MESSAGES).dart;
   const isMobileViewport = useIsMobileViewport();
   const isArrowView = viewKind === "arrow";
   const isThrowGuideVisible = isArrowView && !shotResult;
@@ -57,7 +61,7 @@ export function EntryExplorationDartGuide({
         right="spacing.4_5"
         top="spacing.4_5"
       >
-        <AppIconButton ariaLabel="격자번호 다트 닫기" size="sm" onClick={onClose}>
+        <AppIconButton ariaLabel={messages.close} size="sm" onClick={onClose}>
           <img src={closeIcon} alt="" width="20" height="20" />
         </AppIconButton>
       </AppBox>
@@ -74,13 +78,10 @@ export function EntryExplorationDartGuide({
         >
           <AppStack align="start" gap="xs">
             <AppHeading as="h2" size="detail">
-              서울 지도에 <span className="entry-exploration-dart-guide__accent">화살을</span> 쏴
-              볼까요?
+              <AccentedSentence sentence={messages.prompt} />
             </AppHeading>
             <AppText role="detailSupporting" tone="muted">
-              명중하면 오늘 탐방을 시작할{" "}
-              <span className="entry-exploration-dart-guide__accent">서울의 격자번호</span>가
-              정해져요.
+              <AccentedSentence sentence={messages.hint} />
             </AppText>
           </AppStack>
         </AppBox>
@@ -107,10 +108,10 @@ export function EntryExplorationDartGuide({
           >
             <AppStack align="start" gap="xs">
               <AppHeading as="h3" size="sm" tone="brand">
-                격자번호란?
+                {messages.gridNumberTitle}
               </AppHeading>
               <AppText role="supporting" tone="muted">
-                서울을 일정한 칸으로 나누고 각 칸에 번호를 부여한 탐방 기준이에요.
+                {messages.gridNumberDescription}
               </AppText>
             </AppStack>
           </AppBox>
@@ -126,12 +127,11 @@ export function EntryExplorationDartGuide({
           >
             {isMobileViewport ? (
               <AppHeading align="center" as="h2" size="md">
-                서울 지도에 <span className="entry-exploration-dart-guide__accent">화살을</span> 쏴
-                볼까요?
+                <AccentedSentence sentence={messages.prompt} />
               </AppHeading>
             ) : (
               <AppText align="center" role="supporting">
-                화살을 클릭해 서울 지도로 쏴보세요!
+                {messages.arrowHint}
               </AppText>
             )}
           </AppBox>
@@ -152,7 +152,12 @@ function DartResultPanel({
   onStartExploration,
   result,
 }: DartResultPanelProps): ReactElement {
-  const districtName = getSeoulDistrictById(result.districtId ?? 0)?.name ?? "서울";
+  const locale = useLocale();
+  const messages = useLocalizedMessages(ENTRY_MESSAGES).dart.result;
+  const district = getSeoulDistrictById(result.districtId ?? 0);
+  const districtName = district
+    ? getSeoulDistrictDisplayName(district, locale)
+    : messages.fallbackDistrict;
 
   return (
     <div className="entry-exploration-dart-guide__result">
@@ -166,23 +171,23 @@ function DartResultPanel({
       >
         <AppStack align="start" gap="md">
           <AppBadge size="sm" tone="neutral" variant="outline">
-            오늘의 시작점
+            {messages.badge}
           </AppBadge>
-          <AppText role="supporting">격자 → 자치구</AppText>
+          <AppText role="supporting">{messages.flow}</AppText>
           <AppHeading as="h3" size="lg">
             {result.gridNumber} → {districtName}
           </AppHeading>
           <div aria-hidden="true" className="entry-exploration-dart-guide__divider" />
           <AppText role="body">
-            이 격자는 {districtName}에 위치해 있어요. <br />
-            이곳에서 오늘의 탐방을 시작합니다.
+            {messages.locatedIn(districtName)} <br />
+            {messages.startHere}
           </AppText>
         </AppStack>
       </AppBox>
 
       <AppBox asChild className="entry-exploration-dart-guide__action" width="full">
         <AppButton onClick={() => onStartExploration(result)} size="lg" variant="primary">
-          {districtName}에서 탐방 시작 →
+          {messages.start(districtName)}
         </AppButton>
       </AppBox>
 
@@ -201,10 +206,25 @@ function DartResultPanel({
           size="lg"
           variant="ghost"
         >
-          다시 추첨하기
+          {messages.retry}
           <span aria-hidden="true" className="entry-exploration-dart-guide__retry-icon" />
         </AppButton>
       </AppBox>
     </div>
+  );
+}
+
+type AccentedSentenceProps = {
+  sentence: { before: string; accent: string; after: string };
+};
+
+// 강조 글자가 섞인 문장(앞·강조·뒤)을 그린다. 띄어쓰기는 사전 조각에 들어 있다.
+function AccentedSentence({ sentence }: AccentedSentenceProps): ReactElement {
+  return (
+    <>
+      {sentence.before}
+      <span className="entry-exploration-dart-guide__accent">{sentence.accent}</span>
+      {sentence.after}
+    </>
   );
 }
