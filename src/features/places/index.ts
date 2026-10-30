@@ -11,6 +11,7 @@ export {
 } from "./application/useSmartSeoulThemePlacesQuery";
 export type { PlaceThemeProgressItem } from "./application/placeThemeProgress";
 export {
+  LINKED_PLACE_THEME_IDS,
   SEOUL_EDITION25_THEME_ID,
   SMART_SEOUL_PLACE_THEME_IDS,
   SMART_SEOUL_PLACE_THEMES,
