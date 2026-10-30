@@ -33,6 +33,10 @@
   flex: 1 1 auto;
   min-width: 0;
 }
+/* 영어 화면에서만 한국어 장소 이름 아래(사진 앞)에 로마자 한 줄을 둔다. */
+.PlaceDetailCardRomanizedTitle {
+  margin: 0 var(--sg-spacing-2) var(--sg-spacing-2_5);
+}
 .PlaceDetailCardImage {
   display: grid;
   place-items: center;
@@ -172,7 +176,8 @@
   /* Let wheel and touch scrolling reach the panel body instead of this clipped card. */
   overscroll-behavior: auto;
 }
-.PlaceDetailPanel .PlaceDetailCardImage {
+.PlaceDetailPanel .PlaceDetailCardImage,
+.PlaceDetailPanel .PlaceDetailCardRomanizedTitle {
   margin: 0 0 var(--place-detail-gap);
 }
 .PlaceDetailPanel .PlaceDetailCardDescription {

@@ -1,6 +1,7 @@
 import { StrictMode } from "react";
 import { createRoot } from "react-dom/client";
 
+import { initAppLocale } from "@app/i18n/initAppLocale";
 import { AppQueryProvider } from "@app/providers/AppQueryProvider";
 import { AppRouter } from "@app/router/AppRouter";
 import { initAnalytics } from "@shared/lib/analytics/analytics";
@@ -15,6 +16,7 @@ if (!app) {
 }
 
 initAnalytics();
+initAppLocale();
 
 createRoot(app).render(
   <StrictMode>

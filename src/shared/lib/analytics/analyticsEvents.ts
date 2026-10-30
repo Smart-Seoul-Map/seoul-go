@@ -21,4 +21,5 @@ export type AnalyticsEvent =
 export type AnalyticsClient = {
   capture: (event: AnalyticsEvent) => void;
   captureError: (error: unknown) => void;
+  setLocale: (locale: string) => void;
 };

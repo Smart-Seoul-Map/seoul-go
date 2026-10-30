@@ -1,6 +1,7 @@
 import type { ReactElement, ReactNode } from "react";
 
 import { buildExternalSearchUrl } from "@shared/lib/externalSearch/externalSearchUrl";
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { AppBox } from "@shared/ui/box";
 import { AppButton } from "@shared/ui/button";
 import {
@@ -8,6 +9,7 @@ import {
   type AppResponsivePanelContentProps,
 } from "@shared/ui/responsive-panel";
 import { AppText } from "@shared/ui/typography";
+import { PLACES_MESSAGES } from "../config/placesMessages";
 import type { PlaceDetailCardProps } from "./PlaceDetailCard";
 import { PlaceDetailHeaderMeta } from "./PlaceDetailHeaderMeta";
 import { PlaceDetailPanel } from "./PlaceDetailPanel";
@@ -29,6 +31,7 @@ export type MapPlaceDetailPanelProps = Pick<
 };
 
 function PlaceDetailActions({ place }: Pick<MapPlaceDetailPanelProps, "place">): ReactElement {
+  const messages = useLocalizedMessages(PLACES_MESSAGES);
   return (
     <div className="PlaceDetailToolbar">
       <a
@@ -36,8 +39,8 @@ function PlaceDetailActions({ place }: Pick<MapPlaceDetailPanelProps, "place">):
         href={buildExternalSearchUrl("NAVER", place.title)}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={`${place.title} 네이버 검색`}
-        title="네이버 검색"
+        aria-label={messages.detail.naverSearch(place.title)}
+        title={messages.detail.naverSearchTitle}
       >
         <span aria-hidden="true" className="MapPlaceDetailSearchIcon" />
       </a>
@@ -57,6 +60,8 @@ export function MapPlaceDetailPanel({
   onExitComplete,
   returnFocus,
 }: MapPlaceDetailPanelProps): ReactElement {
+  const messages = useLocalizedMessages(PLACES_MESSAGES);
+
   return (
     <PlaceDetailPanel
       open={open}
@@ -87,7 +92,7 @@ export function MapPlaceDetailPanel({
           disabled={!onAddToCourse}
           onClick={onAddToCourse}
         >
-          {isStampAcquired ? "스탬프 코스 완료" : "스탬프 코스 추가"}
+          {isStampAcquired ? messages.detail.courseDone : messages.detail.addToCourse}
         </AppButton>
       }
     >
@@ -102,9 +107,11 @@ export function MapPlaceDetailPanel({
         py="spacing.3"
       >
         <AppText role="supporting" tone="muted">
-          스탬프
+          {messages.detail.stamp}
         </AppText>
-        <AppText role="supporting">{isStampAcquired ? "획득 완료" : "아직 획득 전"}</AppText>
+        <AppText role="supporting">
+          {isStampAcquired ? messages.detail.stampAcquired : messages.detail.stampPending}
+        </AppText>
       </AppBox>
     </PlaceDetailPanel>
   );

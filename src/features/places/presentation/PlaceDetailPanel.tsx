@@ -1,4 +1,5 @@
 import type { CSSProperties, ReactElement, ReactNode } from "react";
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import {
   AppResponsivePanel,
   FLOATING_PANEL_SIDE_OPTIONS,
@@ -8,6 +9,7 @@ import {
   type AppResponsivePanelRootProps,
   type PanelSnapPoint,
 } from "@shared/ui/responsive-panel";
+import { PLACES_MESSAGES } from "../config/placesMessages";
 import { PlaceDetailCard, type PlaceDetailCardProps } from "./PlaceDetailCard";
 import { PlaceDetailExternalLink } from "./PlaceDetailExternalLink";
 
@@ -75,6 +77,7 @@ function PlaceDetailPanelContent({
   style: PlaceDetailPanelStyle;
 }): ReactElement {
   const presentation = useResponsivePanelPresentation();
+  const messages = useLocalizedMessages(PLACES_MESSAGES);
   const isBottomSheet = presentation === "bottom-sheet";
   const hasPanelHeader = !!headerLeading || !!headerTrailing;
 
@@ -95,7 +98,10 @@ function PlaceDetailPanelContent({
       {isBottomSheet && mobileAboveContent && (
         <div className="PlaceDetailPanelAbove">{mobileAboveContent}</div>
       )}
-      <AppResponsivePanel.Body className="PlaceDetailPanelBody" aria-label="장소 상세 정보">
+      <AppResponsivePanel.Body
+        className="PlaceDetailPanelBody"
+        aria-label={messages.detail.bodyLabel}
+      >
         <PanelPlaceCard place={place} hasPanelHeader={hasPanelHeader} />
         {children}
       </AppResponsivePanel.Body>

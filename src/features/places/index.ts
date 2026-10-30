@@ -15,6 +15,7 @@ export {
   SEOUL_EDITION25_THEME_ID,
   SMART_SEOUL_PLACE_THEME_IDS,
   SMART_SEOUL_PLACE_THEMES,
+  getPlaceThemeDisplayName,
   getSmartSeoulPlaceTheme,
 } from "./config/placeThemeConfig";
 export type { SmartSeoulThemePlace } from "./domain/place";

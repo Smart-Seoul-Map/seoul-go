@@ -1,0 +1,43 @@
+.AppLocaleSwitch {
+  box-sizing: border-box;
+  display: inline-flex;
+  flex: none;
+  align-items: stretch;
+  height: var(--sg-button-height-xs);
+  padding: var(--sg-spacing-0_5);
+  border: var(--sg-stroke-width-surface) solid var(--sg-color-stroke-brand-weak);
+  border-radius: var(--sg-radius-full);
+  background: var(--sg-color-bg-floating);
+  box-shadow: var(--sg-shadow-raised);
+  font-family: var(--sg-font-family-base);
+}
+
+.AppLocaleSwitchOption {
+  appearance: none;
+  min-width: var(--sg-spacing-9);
+  padding: 0 var(--sg-spacing-2);
+  border: 0;
+  border-radius: var(--sg-radius-full);
+  background: transparent;
+  color: var(--sg-color-text-muted);
+  cursor: pointer;
+  font: inherit;
+  font-size: var(--sg-font-size-3);
+  font-weight: var(--sg-font-weight-bold);
+  line-height: 1;
+  outline: none;
+  transition:
+    background-color var(--sg-motion-duration-color-transition) var(--sg-motion-easing-standard),
+    color var(--sg-motion-duration-color-transition) var(--sg-motion-easing-standard);
+  -webkit-tap-highlight-color: transparent;
+}
+
+.AppLocaleSwitchOption[aria-pressed="true"] {
+  background: var(--sg-color-bg-brand);
+  color: var(--sg-color-text-inverted);
+  cursor: default;
+}
+
+.AppLocaleSwitchOption:focus-visible {
+  box-shadow: 0 0 0 3px var(--sg-state-focus-ring);
+}

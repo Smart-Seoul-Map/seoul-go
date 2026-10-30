@@ -13,9 +13,11 @@ import {
   type ReactElement,
 } from "react";
 import { createPortal } from "react-dom";
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { useIsMobileViewport } from "@shared/lib/responsive/useIsMobileViewport";
 
 import closeIcon from "../../../assets/icons/close.svg";
+import { SHARED_UI_MESSAGES } from "../messages/sharedUiMessages";
 import { AppHeading } from "../typography";
 
 import { PanelContext, usePanelContext } from "./panelContext";
@@ -156,12 +158,13 @@ function CloseButton({
   ...props
 }: AppResponsivePanelCloseButtonProps): ReactElement {
   const panel = usePanelContext();
+  const messages = useLocalizedMessages(SHARED_UI_MESSAGES);
   return (
     <button
       type="button"
       {...props}
-      aria-label={props["aria-label"] ?? (iconOnly ? "닫기" : undefined)}
-      title={props.title ?? (iconOnly ? "닫기" : undefined)}
+      aria-label={props["aria-label"] ?? (iconOnly ? messages.panel.close : undefined)}
+      title={props.title ?? (iconOnly ? messages.panel.close : undefined)}
       className={
         [iconOnly && "AppResponsivePanelIconClose", className].filter(Boolean).join(" ") ||
         undefined
@@ -220,6 +223,7 @@ function MountedContent({
   ...props
 }: MountedContentProps): ReactElement {
   const panel = usePanelContext();
+  const messages = useLocalizedMessages(SHARED_UI_MESSAGES);
   const [portal] = useState(() => document.createElement("div"));
   useLayoutEffect(() => {
     document.body.append(portal);
@@ -306,8 +310,8 @@ function MountedContent({
             type="button"
             className="AppResponsivePanelHandle"
             data-panel-handle
-            aria-label="패널 높이 조절"
-            title="패널 높이 조절"
+            aria-label={messages.panel.resizeHandle}
+            title={messages.panel.resizeHandle}
             onClick={drag.handleHandleClick}
           >
             <span />
@@ -338,7 +342,11 @@ function MountedContent({
           )}
         </header>
         {showCloseButton && (
-          <CloseButton aria-label="닫기" title="닫기" className="AppResponsivePanelClose">
+          <CloseButton
+            aria-label={messages.panel.close}
+            title={messages.panel.close}
+            className="AppResponsivePanelClose"
+          >
             <img className="AppResponsivePanelCloseIcon" src={closeIcon} alt="" />
           </CloseButton>
         )}

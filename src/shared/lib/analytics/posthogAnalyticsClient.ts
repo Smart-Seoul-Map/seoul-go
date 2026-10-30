@@ -7,6 +7,7 @@ type PosthogAnalyticsClientOptions = {
   apiHost: string;
   appCommit: string;
   appBranch: string;
+  appLocale?: string;
 };
 
 export function createPosthogAnalyticsClient({
@@ -14,6 +15,7 @@ export function createPosthogAnalyticsClient({
   apiHost,
   appCommit,
   appBranch,
+  appLocale,
 }: PosthogAnalyticsClientOptions): AnalyticsClient {
   posthog.init(apiKey, {
     api_host: apiHost,
@@ -22,7 +24,11 @@ export function createPosthogAnalyticsClient({
     capture_exceptions: true,
     disable_session_recording: true,
   });
-  posthog.register({ app_commit: appCommit, app_branch: appBranch });
+  posthog.register({
+    app_commit: appCommit,
+    app_branch: appBranch,
+    ...(appLocale ? { app_locale: appLocale } : {}),
+  });
 
   return {
     capture: ({ name, ...properties }) => {
@@ -30,6 +36,9 @@ export function createPosthogAnalyticsClient({
     },
     captureError: (error) => {
       posthog.captureException(error);
+    },
+    setLocale: (locale) => {
+      posthog.register({ app_locale: locale });
     },
   };
 }

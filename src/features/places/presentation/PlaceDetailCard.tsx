@@ -1,6 +1,9 @@
 import { useId, useState, type ReactElement } from "react";
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
+import { useRomanizedName } from "@shared/lib/i18n/useRomanizedName";
 import { AppBox } from "@shared/ui/box";
 import { AppHeading, AppText } from "@shared/ui/typography";
+import { PLACES_MESSAGES } from "../config/placesMessages";
 import {
   PlaceDetailExternalLink,
   type PlaceDetailExternalLinkProps,
@@ -18,6 +21,7 @@ export type PlaceDetailCardProps = {
 };
 
 function PlaceImage({ image }: Pick<PlaceDetailCardProps, "image">): ReactElement {
+  const messages = useLocalizedMessages(PLACES_MESSAGES);
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const hasImage = !!image?.src && failedSrc !== image.src;
   return (
@@ -28,7 +32,7 @@ function PlaceImage({ image }: Pick<PlaceDetailCardProps, "image">): ReactElemen
         <div className="PlaceDetailImageFallback">
           <img src="/images/seoul-characters/hachi.png" alt="" aria-hidden="true" />
           <AppText as="span" role="detailSupporting" tone="muted">
-            이미지 준비중
+            {messages.detail.imagePending}
           </AppText>
         </div>
       )}
@@ -40,12 +44,16 @@ export function PlaceDetailCard({
   title,
   description,
   address,
-  subtitle = "탐방중 이런 정보를 만나요!",
+  subtitle,
   image,
   externalLink,
   showHeader = true,
 }: PlaceDetailCardProps): ReactElement {
   const titleId = useId();
+  const messages = useLocalizedMessages(PLACES_MESSAGES);
+  // 값을 주지 않으면 기본 안내 문구, ""이면 숨긴다.
+  const visibleSubtitle = subtitle ?? messages.detail.subtitle;
+  const romanizedTitle = useRomanizedName(title);
   return (
     <AppBox
       className="PlaceDetailCard"
@@ -67,12 +75,19 @@ export function PlaceDetailCard({
           <AppHeading as="h2" id={titleId} size="detail">
             {title}
           </AppHeading>
-          {subtitle && (
+          {visibleSubtitle && (
             <AppText role="detailSupporting" tone="muted" align="end">
-              {subtitle}
+              {visibleSubtitle}
             </AppText>
           )}
         </header>
+      )}
+      {romanizedTitle && (
+        <div className="PlaceDetailCardRomanizedTitle">
+          <AppText role="detailSupporting" tone="muted">
+            {romanizedTitle}
+          </AppText>
+        </div>
       )}
       <PlaceImage image={image} />
       <AppBox
