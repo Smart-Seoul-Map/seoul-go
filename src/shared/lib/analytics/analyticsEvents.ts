@@ -9,7 +9,9 @@ export type AnalyticsEvent =
   | { name: "entry_number_reward_action" }
   | { name: "entry_district_start"; districtId: number }
   | { name: "linked_place_card_press"; placeId: string }
-  | { name: "course_unavailable_action_press"; action: "naver" | "share" };
+  | { name: "course_unavailable_action_press"; action: "naver" | "share" }
+  | { name: "guide_topic_shown"; topicId: string; via: "chip" | "keyword" | "questionMark" }
+  | { name: "guide_topic_other"; via: "keyword" };
 
 export type AnalyticsClient = {
   capture: (event: AnalyticsEvent) => void;

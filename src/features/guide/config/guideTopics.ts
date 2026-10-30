@@ -343,3 +343,13 @@ export type GuideTopicId = (typeof GUIDE_TOPICS)[number]["id"];
 export type GuideMessageKey = (typeof GUIDE_TOPICS)[number]["question" | "answer"];
 
 export const GUIDE_TOPIC_IDS: readonly GuideTopicId[] = GUIDE_TOPICS.map((topic) => topic.id);
+
+// question·answer가 리터럴 사전 키로 남도록 GuideTopic이 아니라 주제 항목 타입을 돌려준다.
+export type GuideTopicEntry = (typeof GUIDE_TOPICS)[number];
+const GUIDE_TOPIC_BY_ID: ReadonlyMap<GuideTopicId, GuideTopicEntry> = new Map(
+  GUIDE_TOPICS.map((topic) => [topic.id, topic])
+);
+
+export function getGuideTopic(topicId: GuideTopicId): GuideTopicEntry {
+  return GUIDE_TOPIC_BY_ID.get(topicId)!;
+}
