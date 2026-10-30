@@ -1,5 +1,6 @@
 import type { ReactElement } from "react";
-import { EXPLORATION_CALLOUT_MESSAGES } from "../config/explorationCalloutMessages";
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
+import { EXPLORATION_MESSAGES } from "../config/explorationMessages";
 import type { LinkedPlaceReference } from "../domain/linkedPlaceReference";
 import { ExplorationMapCallout } from "./ExplorationMapCallout";
 import "./linked-places.css";
@@ -13,7 +14,7 @@ export function LinkedPlacesCallout({
   selected,
   isCharacterMoving,
 }: LinkedPlacesCalloutProps): ReactElement {
-  const messages = EXPLORATION_CALLOUT_MESSAGES.linked;
+  const messages = useLocalizedMessages(EXPLORATION_MESSAGES).callout.linked;
 
   return (
     <ExplorationMapCallout

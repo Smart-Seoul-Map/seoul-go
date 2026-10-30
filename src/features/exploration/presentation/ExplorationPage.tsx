@@ -13,8 +13,10 @@ import "./ExplorationPage.css";
 
 import type { MapMarkerFeatureCollection } from "@shared/lib/maplibre/mapMarkerFeature";
 import { createEmptyMapMarkerFeatureCollection } from "@shared/lib/maplibre/mapMarkerFeature";
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { useAppToast } from "@shared/ui/toast";
 import { AppButton } from "@shared/ui/button";
+import { AppLocaleSwitch } from "@shared/ui/locale-switch";
 import { useIsMobileViewport } from "@shared/lib/responsive/useIsMobileViewport";
 
 import type { ExplorationPlaceMarkerSelection } from "../application/explorationPlaceMarkers";
@@ -28,6 +30,7 @@ import {
   type ExplorationThemePlaceVisitProgressItem,
 } from "../application/explorationThemePlaceVisitProgress";
 import { useVisitedPlaceStore } from "../application/useVisitedPlaceStore";
+import { EXPLORATION_MESSAGES } from "../config/explorationMessages";
 import type { Coordinates } from "../domain/explorationGeo";
 import { ExplorationDistrictStatusBadge } from "./ExplorationDistrictStatusBadge";
 import { ExplorationMap } from "./ExplorationMap";
@@ -95,6 +98,7 @@ export function ExplorationPage({
   isHelpPanelOpen = false,
   renderThemeHelp,
 }: ExplorationPageProps): ReactElement {
+  const messages = useLocalizedMessages(EXPLORATION_MESSAGES);
   const { showToast } = useAppToast();
   const isMobileViewport = useIsMobileViewport();
   const mapBadgeSize = isMobileViewport ? "sm" : "md";
@@ -172,17 +176,29 @@ export function ExplorationPage({
       }
 
       const resultStatus = onAddPlaceToCourse(place);
-      showToast(createStampCourseToastMessage(resultStatus));
+      showToast(createStampCourseToastMessage(resultStatus, messages.courseToast));
       if (resultStatus === "added" && onActivateLinkedPlaces?.(place) && renderLinkedPlacesPanel) {
         openPanel({ type: "linked" });
       }
     },
-    [onAddPlaceToCourse, showToast, onActivateLinkedPlaces, renderLinkedPlacesPanel, openPanel]
+    [
+      onAddPlaceToCourse,
+      showToast,
+      messages.courseToast,
+      onActivateLinkedPlaces,
+      renderLinkedPlacesPanel,
+      openPanel,
+    ]
   );
 
   return (
-    <main className="exploration-page" aria-label="서울 지도 탐색">
-      <section className="map-stage" aria-label="서울 지도" ref={mapStageRef} tabIndex={-1}>
+    <main className="exploration-page" aria-label={messages.page.mainLabel}>
+      <section
+        className="map-stage"
+        aria-label={messages.page.mapStageLabel}
+        ref={mapStageRef}
+        tabIndex={-1}
+      >
         <ExplorationMap
           districtId={districtId}
           hasActivePanel={isPanelOpen || isSwitching || isHelpPanelOpen}
@@ -207,11 +223,14 @@ export function ExplorationPage({
               aria-haspopup="dialog"
               onClick={() => openPanel({ type: "linked" })}
             >
-              근처 추천
+              {messages.page.nearbyButton}
             </AppButton>
           )}
         </div>
-        <ul className="exploration-theme-place-count-list" aria-label="테마별 장소 개수">
+        <ul
+          className="exploration-theme-place-count-list"
+          aria-label={messages.page.themeCountListLabel}
+        >
           {districtName ? (
             <li className="exploration-theme-place-count-item">
               <ExplorationDistrictStatusBadge districtName={districtName} size={mapBadgeSize} />
@@ -229,7 +248,10 @@ export function ExplorationPage({
             </li>
           ))}
         </ul>
-        {helpEntry && <div className="exploration-help-entry">{helpEntry}</div>}
+        <div className="exploration-help-entry">
+          <AppLocaleSwitch />
+          {helpEntry}
+        </div>
         {(renderMapFooter || mapFooter) && (
           <div
             className="exploration-map-footer"

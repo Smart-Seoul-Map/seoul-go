@@ -1,6 +1,9 @@
 import type { ReactElement } from "react";
 
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { AppBadge, type AppBadgeSize } from "@shared/ui/badge";
+
+import { EXPLORATION_MESSAGES } from "../config/explorationMessages";
 
 export type ExplorationThemePlaceCountBadgeProps = {
   name: string;
@@ -15,9 +18,11 @@ export function ExplorationThemePlaceCountBadge({
   totalCount,
   visitedCount,
 }: ExplorationThemePlaceCountBadgeProps): ReactElement {
+  const messages = useLocalizedMessages(EXPLORATION_MESSAGES);
+
   return (
     <AppBadge
-      ariaLabel={`${name} 장소 ${visitedCount}/${totalCount}`}
+      ariaLabel={messages.themeBadge(name, visitedCount, totalCount)}
       size={size}
       variant="surface"
       textPolicy="singleLine"

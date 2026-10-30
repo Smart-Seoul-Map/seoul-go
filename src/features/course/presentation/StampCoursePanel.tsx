@@ -1,6 +1,7 @@
 import { useState, type ReactElement } from "react";
 
 import { track } from "@shared/lib/analytics/analytics";
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { AppButton, AppTextButton } from "@shared/ui/button";
 import { useAppToast } from "@shared/ui/toast";
 import {
@@ -12,6 +13,7 @@ import {
 } from "@shared/ui/responsive-panel";
 
 import { useStampCourseStore } from "../application/useStampCourseStore";
+import { COURSE_MESSAGES } from "../config/courseMessages";
 import { MAX_STAMP_COURSE_PLACES } from "../domain/stampCourse";
 import { createKakaoWalkRouteUrl } from "../domain/stampCourseKakaoWalkUrl";
 import { StampCourseBoard } from "./StampCourseBoard";
@@ -47,6 +49,8 @@ function StampCourseFooter({
   onKakaoWalk,
   onDownloadCourseImage,
 }: StampCourseFooterProps): ReactElement {
+  const messages = useLocalizedMessages(COURSE_MESSAGES);
+
   return (
     <AppResponsivePanel.Footer className="StampCourseFooter">
       <AppButton
@@ -54,8 +58,8 @@ function StampCourseFooter({
         data-action="kakao"
         disabled={!hasEnoughPlacesForWalkRoute || isEditing}
         onClick={onKakaoWalk}
-        aria-label="카카오 도보길찾기"
-        title="카카오 도보길찾기"
+        aria-label={messages.panel.kakao}
+        title={messages.panel.kakao}
       >
         <span className="StampCourseActionIcon" data-icon="external" aria-hidden="true" />
       </AppButton>
@@ -64,8 +68,8 @@ function StampCourseFooter({
         data-action="naver"
         disabled={isEmpty || isEditing}
         onClick={() => track({ name: "course_unavailable_action_press", action: "naver" })}
-        aria-label="네이버 도보길찾기"
-        title="네이버 도보길찾기"
+        aria-label={messages.panel.naver}
+        title={messages.panel.naver}
         aria-disabled="true"
       >
         <span className="StampCourseActionIcon" data-icon="external" aria-hidden="true" />
@@ -75,21 +79,21 @@ function StampCourseFooter({
         data-action="save"
         disabled={isEmpty || isEditing || !canDownloadCourseImage}
         onClick={onDownloadCourseImage}
-        aria-label="이미지 저장"
+        aria-label={messages.panel.saveImage}
       >
         <span className="StampCourseActionIcon" data-icon="download" aria-hidden="true" />
-        <span>이미지 저장</span>
+        <span>{messages.panel.saveImage}</span>
       </AppButton>
       <AppButton
         className="StampCourseAction"
         data-action="share"
         disabled={isEmpty || isEditing}
         onClick={() => track({ name: "course_unavailable_action_press", action: "share" })}
-        aria-label="링크 공유"
+        aria-label={messages.panel.share}
         aria-disabled="true"
       >
         <span className="StampCourseActionIcon" data-icon="link" aria-hidden="true" />
-        <span>링크 공유</span>
+        <span>{messages.panel.share}</span>
       </AppButton>
     </AppResponsivePanel.Footer>
   );
@@ -101,6 +105,7 @@ export function StampCoursePanel({
   onExitComplete,
   returnFocus,
 }: StampCoursePanelProps): ReactElement {
+  const messages = useLocalizedMessages(COURSE_MESSAGES);
   const places = useStampCourseStore((state) => state.places);
   const { showToast } = useAppToast();
   const editing = useStampCourseEditing(open, onClose);
@@ -112,11 +117,11 @@ export function StampCoursePanel({
   const handleKakaoWalk = () => {
     const result = createKakaoWalkRouteUrl(places);
     if (result.status === "not-enough-places") {
-      showToast({ message: "도보길찾기는 장소를 2개 이상 담아주세요" });
+      showToast({ message: messages.toast.needTwoPlaces });
       return;
     }
     if (result.status !== "created") {
-      showToast({ message: "코스 정보를 확인해 주세요. 길찾기를 열 수 없어요" });
+      showToast({ message: messages.toast.invalidCourse });
       return;
     }
     window.open(result.url, "_blank", "noopener,noreferrer");
@@ -137,13 +142,17 @@ export function StampCoursePanel({
       }}
     >
       <AppResponsivePanel.Content
-        title="담긴 코스"
+        title={messages.panel.title}
         onExitComplete={onExitComplete}
         returnFocus={returnFocus}
         headerClassName="StampCourseHeader"
         headerTrailing={
           <>
-            <span className="StampCourseCount" aria-label="담긴 코스 개수" aria-live="polite">
+            <span
+              className="StampCourseCount"
+              aria-label={messages.panel.countLabel}
+              aria-live="polite"
+            >
               {places.length}/{MAX_STAMP_COURSE_PLACES}
             </span>
             <div className="StampCourseHeaderActions">
@@ -153,11 +162,11 @@ export function StampCoursePanel({
                 disabled={places.length === 0}
                 onClick={editing.isEditing ? editing.handleClearPlaces : editing.startEditing}
               >
-                {editing.isEditing ? "전체 삭제" : "편집"}
+                {editing.isEditing ? messages.panel.clearAll : messages.panel.edit}
               </AppTextButton>
               {editing.isEditing && (
                 <AppTextButton size="sm" variant="neutral" onClick={editing.finishEditing}>
-                  완료
+                  {messages.panel.done}
                 </AppTextButton>
               )}
               <AppResponsivePanel.CloseButton iconOnly />
@@ -169,7 +178,7 @@ export function StampCoursePanel({
         className="StampCoursePanel"
         width="var(--sg-detail-width)"
       >
-        <AppResponsivePanel.Body className="StampCourseBody" aria-label="담긴 장소 목록">
+        <AppResponsivePanel.Body className="StampCourseBody" aria-label={messages.panel.bodyLabel}>
           <div className="StampCourseBoardFrame" ref={imageDownload.captureTargetRef}>
             <StampCourseBoard
               places={places}

@@ -7,6 +7,7 @@ import type { ReactElement } from "react";
 
 import type { CharacterDirection } from "@shared/lib/character/characterDirection";
 import { useKeyboardCharacterDirection } from "@shared/lib/character/useKeyboardCharacterDirection";
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import type { MapMarkerFeatureCollection } from "@shared/lib/maplibre/mapMarkerFeature";
 import { createEmptyMapMarkerFeatureCollection } from "@shared/lib/maplibre/mapMarkerFeature";
 import { AppCaption } from "@shared/ui/typography";
@@ -43,6 +44,7 @@ import {
   PLACE_CARD_REVEAL_RADIUS_METERS,
   resolveExplorationMapTileSourceConfig,
 } from "../config/explorationMapConfig";
+import { EXPLORATION_MESSAGES } from "../config/explorationMessages";
 import { distanceMeters, type Coordinates } from "../domain/explorationGeo";
 import { advanceCoordinatesByScreenDirection } from "../domain/explorationDirectionalMovement";
 import { getExplorationDistrictBoundary } from "../domain/explorationDistrictBoundary";
@@ -81,6 +83,8 @@ export function ExplorationMap({
   placeMarkerPresentation = "treasure",
   revealedPlaceIds = new Set(),
 }: ExplorationMapProps): ReactElement {
+  // 문구는 아래 JSX에서만 쓴다. 지도를 만드는 effect에는 넣지 않는다(언어를 바꿔도 지도를 다시 만들지 않음).
+  const messages = useLocalizedMessages(EXPLORATION_MESSAGES);
   const containerRef = useRef<HTMLDivElement | null>(null);
   const isMobileViewport = useIsMobileViewport();
   const mapRef = useRef<maplibregl.Map | null>(null);
@@ -358,11 +362,11 @@ export function ExplorationMap({
 
   return (
     <div className="map-canvas-stack" data-mobile={isMobileViewport}>
-      <div ref={containerRef} aria-label="서울 지도" className="map-view" />
+      <div ref={containerRef} aria-label={messages.map.label} className="map-view" />
       {markerLoadFailed && (
         <p className="exploration-marker-error" role="alert">
           <AppCaption as="span" tone="danger">
-            장소 마커를 불러오지 못했어요.
+            {messages.map.markerLoadError}
           </AppCaption>
         </p>
       )}
@@ -383,7 +387,7 @@ export function ExplorationMap({
         modelKey={characterMovement.modelKey}
       />
       <AppVirtualJoystick
-        ariaLabel="캐릭터 이동"
+        ariaLabel={messages.map.joystick}
         className="exploration-map-joystick"
         disabled={hasActivePanel}
         onDirectionChange={handleCharacterDirectionChange}

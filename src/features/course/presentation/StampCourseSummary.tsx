@@ -1,8 +1,10 @@
 import type { ReactElement } from "react";
 
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { AppBox } from "@shared/ui/box";
 import { AppButton } from "@shared/ui/button";
 import { useStampCourseStore } from "../application/useStampCourseStore";
+import { COURSE_MESSAGES } from "../config/courseMessages";
 import "./stamp-course-summary.css";
 
 type StampCourseSummaryProps = {
@@ -10,6 +12,7 @@ type StampCourseSummaryProps = {
 };
 
 export function StampCourseSummary({ onOpen }: StampCourseSummaryProps): ReactElement {
+  const messages = useLocalizedMessages(COURSE_MESSAGES);
   const count = useStampCourseStore((state) => state.places.length);
 
   return (
@@ -23,19 +26,19 @@ export function StampCourseSummary({ onOpen }: StampCourseSummaryProps): ReactEl
     >
       <span className="StampCourseSummaryLabel">
         <span role="status" aria-live="polite">
-          담은 코스 {count}개
+          {messages.summary.count(count)}
         </span>
         <span aria-hidden="true"> · </span>
-        <span>코스 보기</span>
+        <span>{messages.summary.open}</span>
       </span>
       <AppButton
         className="StampCourseSummaryButton"
         variant="secondary"
-        aria-label="코스 보기"
+        aria-label={messages.summary.open}
         aria-disabled={!onOpen || undefined}
         aria-haspopup="dialog"
         onClick={onOpen}
-        title="코스 보기"
+        title={messages.summary.open}
       >
         <span className="StampCourseSummaryIcon" aria-hidden="true" />
       </AppButton>

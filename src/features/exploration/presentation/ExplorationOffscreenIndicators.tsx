@@ -1,6 +1,9 @@
 import type { ReactElement } from "react";
 
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
+
 import type { OffscreenMarkerIndicator } from "../application/explorationOffscreenMarkers";
+import { EXPLORATION_MESSAGES } from "../config/explorationMessages";
 import "./ExplorationOffscreenIndicators.css";
 
 type ExplorationOffscreenIndicatorsProps = {
@@ -10,6 +13,8 @@ type ExplorationOffscreenIndicatorsProps = {
 export function ExplorationOffscreenIndicators({
   indicators,
 }: ExplorationOffscreenIndicatorsProps): ReactElement {
+  const messages = useLocalizedMessages(EXPLORATION_MESSAGES);
+
   return (
     <div className="ExplorationOffscreenIndicators">
       {indicators.map(({ angleRadians, id, name, x, y }) => (
@@ -17,7 +22,7 @@ export function ExplorationOffscreenIndicators({
           key={id}
           className="ExplorationOffscreenIndicator"
           role="img"
-          aria-label={`${name} 방향`}
+          aria-label={messages.offscreen(name)}
           style={{ left: x, top: y }}
         >
           <svg

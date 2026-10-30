@@ -269,6 +269,11 @@
   line-height: var(--exploration-place-card-title-line-height);
 }
 
+/* 영어 화면에서만 이름 아래 로마자 한 줄(AppCaption)이 붙는다. 그때만 세로로 쌓는다. */
+.exploration-place-card-message:has(> .AppCaption) {
+  flex-direction: column;
+}
+
 .exploration-place-card-image-frame {
   background: color-mix(in srgb, var(--exploration-place-card-panel-bg) 72%, #ffffff);
   border: 1px solid #ffffff;

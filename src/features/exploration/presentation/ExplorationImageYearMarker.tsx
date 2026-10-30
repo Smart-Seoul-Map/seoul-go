@@ -2,9 +2,11 @@ import { useEffect, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 import maplibregl from "maplibre-gl";
 
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import type { MapMarkerFeature } from "@shared/lib/maplibre/mapMarkerFeature";
 import { AppBadge } from "@shared/ui/badge";
 import { getSelectionYearBadgeTone } from "@shared/constants/selectionYearBadge";
+import { EXPLORATION_MESSAGES } from "../config/explorationMessages";
 import type { Coordinates } from "../domain/explorationGeo";
 import "./ExplorationImageYearMarker.css";
 
@@ -19,11 +21,12 @@ export function ExplorationImageYearMarker({
   map,
   onMoveToPlace,
 }: ExplorationImageYearMarkerProps): ReactElement {
+  const messages = useLocalizedMessages(EXPLORATION_MESSAGES);
   const [element] = useState(() => document.createElement("div"));
   const [failedSrc, setFailedSrc] = useState<string | null>(null);
   const { imageUrl, name, selectionYear } = feature.properties;
   const [lng, lat] = feature.geometry.coordinates;
-  const label = `${name}${selectionYear === undefined ? "" : ` ${selectionYear}년 선정`} 장소로 이동`;
+  const label = messages.imageYearMarker(name, selectionYear);
 
   useEffect(() => {
     const marker = new maplibregl.Marker({ element, anchor: "bottom" })

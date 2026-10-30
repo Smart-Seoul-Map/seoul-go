@@ -1,10 +1,13 @@
 import { useEffect, useState } from "react";
 
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { useAppToast } from "@shared/ui/toast";
 
 import { stampCourseStore, useStampCourseStore } from "../application/useStampCourseStore";
+import { COURSE_MESSAGES } from "../config/courseMessages";
 
 export function useStampCourseEditing(open: boolean, onClose: () => void) {
+  const messages = useLocalizedMessages(COURSE_MESSAGES);
   const [isEditing, setIsEditing] = useState(false);
   const removePlace = useStampCourseStore((state) => state.removePlace);
   const restoreRemovedPlace = useStampCourseStore((state) => state.restoreRemovedPlace);
@@ -20,12 +23,12 @@ export function useStampCourseEditing(open: boolean, onClose: () => void) {
     if (result.status !== "removed") return;
 
     showToast({
-      message: "코스에서 장소를 삭제했어요",
-      actionLabel: "실행 취소",
+      message: messages.toast.removed,
+      actionLabel: messages.toast.undo,
       onAction: () => {
         const restored = restoreRemovedPlace(result.removedPlace);
         if (restored.status === "skipped") {
-          showToast({ message: "이미 담긴 장소이거나 코스가 가득 차 복구할 수 없어요" });
+          showToast({ message: messages.toast.restoreFailed });
         }
       },
     });
@@ -34,7 +37,7 @@ export function useStampCourseEditing(open: boolean, onClose: () => void) {
   const handleClearPlaces = () => {
     clearPlaces();
     // Replacing the active toast also removes the previous single-place undo action.
-    showToast({ message: "코스를 모두 삭제했어요" });
+    showToast({ message: messages.toast.clearedAll });
     onClose();
   };
 

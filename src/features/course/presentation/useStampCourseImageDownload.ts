@@ -1,7 +1,9 @@
 import { useRef, useState, type RefObject } from "react";
 
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { useAppToast } from "@shared/ui/toast";
 
+import { COURSE_MESSAGES } from "../config/courseMessages";
 import { createStampCourseImageFileName } from "../domain/stampCourseImageFileName";
 import { captureStampCourseImage } from "./captureStampCourseImage";
 
@@ -23,6 +25,7 @@ function downloadImageBlob(imageBlob: Blob, fileName: string): void {
 }
 
 export function useStampCourseImageDownload(): StampCourseImageDownload {
+  const messages = useLocalizedMessages(COURSE_MESSAGES);
   const captureTargetRef = useRef<HTMLDivElement>(null);
   const [isDownloading, setIsDownloading] = useState(false);
   const { showToast } = useAppToast();
@@ -41,13 +44,13 @@ export function useStampCourseImageDownload(): StampCourseImageDownload {
     setIsDownloading(false);
 
     if (!imageBlob) {
-      showToast({ message: "이미지를 저장하지 못했어요", status: "error" });
+      showToast({ message: messages.toast.imageSaveFailed, status: "error" });
 
       return;
     }
 
     downloadImageBlob(imageBlob, createStampCourseImageFileName(new Date()));
-    showToast({ message: "코스 이미지를 저장했어요", status: "success" });
+    showToast({ message: messages.toast.imageSaved, status: "success" });
   };
 
   return {

@@ -1,9 +1,11 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { AppBadge } from "@shared/ui/badge";
 import { AppButton } from "@shared/ui/button";
 
 import stampSealEmptyImage from "../../../assets/course/stamp-seal-empty.png";
+import { COURSE_MESSAGES } from "../config/courseMessages";
 import type { SavedStampCoursePlace } from "../domain/stampCourse";
 import { createStampCourseSlots } from "../domain/stampCourseSlots";
 import { resolveStampCourseImageUrl } from "../domain/stampCourseImageUrl";
@@ -60,6 +62,7 @@ export function StampCourseBoard({
   onRemove,
   onReorder,
 }: StampCourseBoardProps): ReactElement {
+  const messages = useLocalizedMessages(COURSE_MESSAGES);
   const drag = useStampCourseDrag(isEditing, onReorder);
   const slots = createStampCourseSlots(places);
   const pendingFocusIndex = useRef<number | null>(null);
@@ -88,7 +91,7 @@ export function StampCourseBoard({
     <ol
       ref={drag.boardRef}
       className="StampCourseBoard"
-      aria-label="스탬프 코스"
+      aria-label={messages.board.listLabel}
       onPointerMove={drag.handlePointerMove}
       onPointerUp={drag.handlePointerEnd}
       onPointerCancel={drag.handlePointerEnd}
@@ -108,7 +111,9 @@ export function StampCourseBoard({
             drag.draggingId !== slot.place.id
           }
           aria-label={
-            slot.place ? `${slot.index + 1}번 ${slot.place.name}` : `${slot.index + 1}번 빈 스탬프`
+            slot.place
+              ? messages.board.slot(slot.index + 1, slot.place.name)
+              : messages.board.emptySlot(slot.index + 1)
           }
         >
           <div className="StampCourseSealWrapper">
@@ -116,10 +121,10 @@ export function StampCourseBoard({
               <>
                 <AppButton
                   className="StampCourseSeal StampCourseDragHandle"
-                  aria-label={`${slot.place.name} 순서 변경`}
-                  aria-description="드래그하거나 위아래 방향키로 순서를 변경합니다."
+                  aria-label={messages.board.reorder(slot.place.name)}
+                  aria-description={messages.board.reorderDescription}
                   aria-keyshortcuts="ArrowUp ArrowDown"
-                  title={`${slot.place.name} 순서 변경`}
+                  title={messages.board.reorder(slot.place.name)}
                   onPointerDown={(event) => drag.handlePointerDown(event, slot.place.id)}
                   onKeyDown={(event) => handleKeyDown(event, slot.index)}
                 >
@@ -129,8 +134,8 @@ export function StampCourseBoard({
                   className="StampCourseRemoveButton"
                   variant="ghost"
                   size="xs"
-                  aria-label={`${slot.place.name} 삭제`}
-                  title={`${slot.place.name} 삭제`}
+                  aria-label={messages.board.remove(slot.place.name)}
+                  title={messages.board.remove(slot.place.name)}
                   onClick={() => {
                     pendingFocusIndex.current = slot.index;
                     onRemove(slot.place.id);

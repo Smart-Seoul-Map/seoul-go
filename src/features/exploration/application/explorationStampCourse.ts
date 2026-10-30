@@ -1,3 +1,7 @@
+import {
+  EXPLORATION_MESSAGES_KO,
+  type ExplorationMessages,
+} from "../config/explorationMessages.ko";
 import type { ExplorationPlaceMarkerSelection } from "./explorationPlaceMarkers";
 
 const STAMP_COURSE_TOAST_DURATION_MS = 2000;
@@ -34,13 +38,15 @@ export function createStampCoursePlaceInputFromSelection(
   };
 }
 
+// 문구는 띄우는 화면의 언어 사전에서 받는다. 주지 않으면 한국어다.
 export function createStampCourseToastMessage(
-  status: AddExplorationPlaceToCourseResultStatus
+  status: AddExplorationPlaceToCourseResultStatus,
+  messages: ExplorationMessages["courseToast"] = EXPLORATION_MESSAGES_KO.courseToast
 ): ExplorationStampCourseToastMessage {
   if (status === "added") {
     return {
       durationMs: STAMP_COURSE_TOAST_DURATION_MS,
-      message: "스탬프 코스에 담았어요",
+      message: messages.added,
       status: "success",
     };
   }
@@ -48,7 +54,7 @@ export function createStampCourseToastMessage(
   if (status === "duplicate") {
     return {
       durationMs: STAMP_COURSE_TOAST_DURATION_MS,
-      message: "이미 담긴 장소예요",
+      message: messages.duplicate,
       status: "info",
     };
   }
@@ -56,14 +62,14 @@ export function createStampCourseToastMessage(
   if (status === "full") {
     return {
       durationMs: STAMP_COURSE_TOAST_DURATION_MS,
-      message: "스탬프 코스는 최대 6개까지 담을 수 있어요",
+      message: messages.full,
       status: "error",
     };
   }
 
   return {
     durationMs: STAMP_COURSE_TOAST_DURATION_MS,
-    message: "장소 정보를 확인할 수 없어요",
+    message: messages.invalidPlace,
     status: "error",
   };
 }

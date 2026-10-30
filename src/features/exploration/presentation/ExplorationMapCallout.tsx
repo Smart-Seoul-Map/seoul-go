@@ -1,6 +1,9 @@
 import { useId, useState, type ReactElement } from "react";
 
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { AppCallout, type AppCalloutProps } from "@shared/ui/callout";
+
+import { EXPLORATION_MESSAGES } from "../config/explorationMessages";
 
 import "./linked-places.css";
 
@@ -14,6 +17,7 @@ export function ExplorationMapCallout({
   isCharacterMoving = false,
   ...calloutProps
 }: ExplorationMapCalloutProps): ReactElement {
+  const messages = useLocalizedMessages(EXPLORATION_MESSAGES);
   const calloutId = useId();
   const [isOpen, setIsOpen] = useState(true);
   const [openedKey, setOpenedKey] = useState(expandKey);
@@ -36,7 +40,7 @@ export function ExplorationMapCallout({
         className="ExplorationMapCallout-toggle"
         aria-controls={calloutId}
         aria-expanded={isOpen}
-        aria-label={isOpen ? "안내 접기" : "안내 펼치기"}
+        aria-label={isOpen ? messages.callout.collapse : messages.callout.expand}
         onClick={() => setIsOpen(!isOpen)}
       />
     </div>

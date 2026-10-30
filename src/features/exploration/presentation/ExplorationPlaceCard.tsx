@@ -2,10 +2,13 @@ import type { CSSProperties, ReactElement } from "react";
 
 import "./ExplorationPlaceCard.css";
 
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
+import { useRomanizedName } from "@shared/lib/i18n/useRomanizedName";
 import { AppButton } from "@shared/ui/button";
 import { AppVStack } from "@shared/ui/layout";
-import { AppText } from "@shared/ui/typography";
+import { AppCaption, AppText } from "@shared/ui/typography";
 
+import { EXPLORATION_MESSAGES } from "../config/explorationMessages";
 import { getExplorationPlaceCardPalette } from "../config/explorationPlaceCardPalette";
 
 export type ExplorationPlaceCardPlace = {
@@ -30,6 +33,8 @@ export function ExplorationPlaceCard({
   onAddToCourse,
   place,
 }: ExplorationPlaceCardProps): ReactElement {
+  const messages = useLocalizedMessages(EXPLORATION_MESSAGES);
+  const romanizedName = useRomanizedName(place.name);
   const cardStyle = {
     "--exploration-place-card-theme-color": place.markerColor,
     ...getExplorationPlaceCardPalette(place.themeId),
@@ -51,13 +56,18 @@ export function ExplorationPlaceCard({
                   <AppText as="span" align="center" maxLines={2} role="body">
                     {place.name}
                   </AppText>
+                  {romanizedName && (
+                    <AppCaption as="span" align="center" maxLines={1}>
+                      {romanizedName}
+                    </AppCaption>
+                  )}
                 </div>
                 <AppVStack align="center" gap="sm">
                   <div aria-hidden="true" className="exploration-place-card-character" />
                   <div className="exploration-place-card-image-frame">
                     {place.imageUrl ? (
                       <img
-                        alt={`${place.name} 대표 이미지`}
+                        alt={messages.placeCard.imageAlt(place.name)}
                         className="exploration-place-card-image"
                         src={place.imageUrl}
                       />
@@ -95,7 +105,7 @@ export function ExplorationPlaceCard({
           size="xs"
           variant="ghost"
         >
-          스탬프 코스 추가
+          {messages.placeCard.addToCourse}
         </AppButton>
       </div>
     </article>

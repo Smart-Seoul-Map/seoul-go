@@ -1,6 +1,8 @@
 import type { ReactElement } from "react";
 
-import { EXPLORATION_CALLOUT_MESSAGES } from "../config/explorationCalloutMessages";
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
+
+import { EXPLORATION_MESSAGES } from "../config/explorationMessages";
 import { ExplorationMapCallout } from "./ExplorationMapCallout";
 import "./linked-places.css";
 
@@ -9,7 +11,7 @@ type InitialMapCalloutProps = {
 };
 
 export function InitialMapCallout({ isCharacterMoving }: InitialMapCalloutProps): ReactElement {
-  const messages = EXPLORATION_CALLOUT_MESSAGES.initial;
+  const messages = useLocalizedMessages(EXPLORATION_MESSAGES).callout.initial;
 
   return (
     <ExplorationMapCallout

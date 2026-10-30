@@ -1,11 +1,11 @@
 import type { ReactElement } from "react";
 
+import { APP_MESSAGES } from "@app/i18n/appMessages";
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { StampCourseSummary, useStampCourseStore } from "@features/course";
 import type { ExplorationPlacePanelProps } from "@features/exploration";
 import { GuideHelpButton } from "@features/guide";
 import { MapPlaceDetailPanel } from "@features/places";
-
-import { SELECTION_YEAR_HELP_LABEL } from "./guideTopicLinks";
 
 type ExplorationPlacePanelRouteProps = ExplorationPlacePanelProps & {
   onSelectionYearHelp?: () => void;
@@ -21,6 +21,7 @@ export function ExplorationPlacePanel({
   returnFocus,
   onSelectionYearHelp,
 }: ExplorationPlacePanelRouteProps): ReactElement {
+  const messages = useLocalizedMessages(APP_MESSAGES);
   const isStampAcquired = useStampCourseStore((state) =>
     state.places.some((savedPlace) => savedPlace.id === place.id)
   );
@@ -34,14 +35,14 @@ export function ExplorationPlacePanel({
       mobileAboveContent={<StampCourseSummary onOpen={onOpenCourse} />}
       selectionYearHelp={
         onSelectionYearHelp && (
-          <GuideHelpButton ariaLabel={SELECTION_YEAR_HELP_LABEL} onClick={onSelectionYearHelp} />
+          <GuideHelpButton ariaLabel={messages.selectionYearHelp} onClick={onSelectionYearHelp} />
         )
       }
       place={{
         title: place.name,
         description: place.description,
         selectionYear: place.selectionYear,
-        image: { src: place.imageUrl, alt: `${place.name} 대표 이미지` },
+        image: { src: place.imageUrl, alt: messages.placeImageAlt(place.name) },
       }}
       onAddToCourse={onAddToCourse ? () => onAddToCourse(place) : undefined}
       onClose={onClose}

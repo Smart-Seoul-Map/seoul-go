@@ -67,8 +67,11 @@ body:has(.MapPlaceDetailPanel[data-presentation="bottom-sheet"]) .exploration-ma
   min-width: 0;
 }
 
-/* 도움말 입구: 배지 줄과 같은 높이의 오른쪽 위. 근처 추천(112px)·콜아웃(92px)보다 위. 위치 잠정. */
+/* 언어 전환 + 도움말 입구: 배지 줄과 같은 높이의 오른쪽 위에 [언어][입구] 가로 줄. 근처 추천(112px)·콜아웃(92px)보다 위. 위치 잠정. */
 .exploration-help-entry {
+  align-items: center;
+  display: flex;
+  gap: var(--sg-spacing-2);
   position: absolute;
   top: var(--sg-spacing-7);
   right: var(--sg-spacing-7);
@@ -217,10 +220,11 @@ body:has(.MapPlaceDetailPanel[data-presentation="bottom-sheet"]) .exploration-ma
     max-width: calc(100% - var(--sg-spacing-8));
   }
 
+  /* 오른쪽 위 묶음(언어 전환 약 78px + 간격 + 도움말 아이콘 44px ≈ 130px)과 겹치지 않게 그 폭을 더 뺀다. 넘치면 가로 스크롤. */
   .exploration-theme-place-count-list {
     gap: var(--sg-spacing-2);
     left: var(--sg-spacing-3);
-    max-width: calc(100% - var(--sg-spacing-6));
+    max-width: calc(100% - var(--sg-spacing-6) - var(--sg-spacing-16) * 2 - var(--sg-spacing-2));
     top: var(--sg-spacing-4);
   }
 

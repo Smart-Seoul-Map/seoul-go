@@ -9,7 +9,8 @@ import {
 
 import { App } from "@app/App";
 import { PATH, parseExplorationSpawnCenter } from "@shared/constants/path";
-import { getSeoulDistrictById } from "@shared/constants/seoulDistrict";
+import { getSeoulDistrictById, getSeoulDistrictDisplayName } from "@shared/constants/seoulDistrict";
+import { useLocale } from "@shared/lib/i18n/localeStore";
 
 import { StampCoursePanel, StampCourseSummary } from "@features/course";
 import {
@@ -29,6 +30,7 @@ import {
   type GuideSituation,
   type GuideTopicId,
 } from "@features/guide";
+import { getPlaceThemeDisplayName } from "@features/places";
 
 import { useDistrictExplorationRoutePlaces } from "./useExplorationRoutePlaces";
 import { useAddExplorationPlaceToCourse } from "./useAddExplorationPlaceToCourse";
@@ -65,6 +67,7 @@ type DistrictExplorationRouteContentProps = {
 function DistrictExplorationRouteContent({
   target,
 }: DistrictExplorationRouteContentProps): ReactElement {
+  const locale = useLocale();
   const [searchParams] = useSearchParams();
   const initialCenter = useMemo(
     () => parseExplorationSpawnCenter(searchParams) ?? target?.center,
@@ -74,6 +77,20 @@ function DistrictExplorationRouteContent({
   const { placeMarkers, themeProgressItems, places, isSuccess } =
     useDistrictExplorationRoutePlaces(target);
   const linked = useLinkedPlaceExploration(places);
+  // 근처 추천 카드의 테마 이름만 화면 언어로 바꾼다(장소 데이터는 그대로).
+  const linkedPlaces = useMemo(
+    () =>
+      linked.places.map((place) => ({
+        ...place,
+        themeName: getPlaceThemeDisplayName(place.themeId, locale) ?? place.themeName,
+      })),
+    [linked.places, locale]
+  );
+  // 구 이름 배지는 표시용 이름을 쓴다. target.districtName(한국어)은 장소 필터 키라 그대로 둔다.
+  const district = target ? getSeoulDistrictById(target.districtId) : null;
+  const districtName = district
+    ? getSeoulDistrictDisplayName(district, locale)
+    : target?.districtName;
   const guide = useGuideHelp();
   const openGuideTopic = (topicId: GuideTopicId) =>
     guide.show({ kind: "topic", topicId, via: "questionMark" });
@@ -83,7 +100,7 @@ function DistrictExplorationRouteContent({
 
     return topicId ? (
       <GuideHelpButton
-        ariaLabel={getThemeHelpLabel(themeName)}
+        ariaLabel={getThemeHelpLabel(themeName, locale)}
         onClick={() => openGuideTopic(topicId)}
       />
     ) : null;
@@ -109,7 +126,7 @@ function DistrictExplorationRouteContent({
         }
         isHelpPanelOpen={guide.isOpen}
         renderThemeHelp={(theme) => renderThemeHelp(theme.id, theme.name)}
-        districtName={target?.districtName}
+        districtName={districtName}
         initialCenter={initialCenter}
         onAddPlaceToCourse={handleAddPlaceToCourse}
         placeMarkers={placeMarkers}
@@ -129,7 +146,7 @@ function DistrictExplorationRouteContent({
             {...lifecycle}
             references={linked.references}
             selected={linked.selected}
-            places={linked.places}
+            places={linkedPlaces}
             isLoading={linked.isLoading}
             isError={linked.isError}
             onSelect={linked.select}

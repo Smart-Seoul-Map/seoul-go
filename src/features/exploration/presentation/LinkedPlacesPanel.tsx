@@ -2,6 +2,8 @@ import { useState, type ReactElement, type ReactNode } from "react";
 
 import { getSelectionYearBadgeTone } from "@shared/constants/selectionYearBadge";
 import { track } from "@shared/lib/analytics/analytics";
+import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
+import { useRomanizedName } from "@shared/lib/i18n/useRomanizedName";
 import { AppBadge } from "@shared/ui/badge";
 import { AppButton } from "@shared/ui/button";
 import { AppTabs } from "@shared/ui/tabs";
@@ -12,6 +14,7 @@ import {
   type PanelSnapPoint,
 } from "@shared/ui/responsive-panel";
 import { AppCaption, AppHeading, AppText } from "@shared/ui/typography";
+import { EXPLORATION_MESSAGES } from "../config/explorationMessages";
 import type { LinkedPlaceReference } from "../domain/linkedPlaceReference";
 import type { ExplorationPanelLifecycleProps } from "./ExplorationPage";
 import "./linked-places.css";
@@ -45,6 +48,13 @@ function ReferenceImage({ imageUrl }: { imageUrl?: string }): ReactElement {
   );
 }
 
+// 영어 화면에서만 장소 이름 아래 로마자 한 줄을 둔다.
+function RomanizedPlaceName({ name }: { name: string }): ReactElement | null {
+  const romanizedName = useRomanizedName(name);
+
+  return romanizedName ? <AppCaption as="span">{romanizedName}</AppCaption> : null;
+}
+
 function NearbyPlaceList({
   selected,
   places,
@@ -56,11 +66,12 @@ function NearbyPlaceList({
   LinkedPlacesContentProps,
   "selected" | "places" | "isLoading" | "isError" | "onRetry" | "renderThemeHelp"
 >): ReactElement {
+  const messages = useLocalizedMessages(EXPLORATION_MESSAGES).linkedPlaces;
   if (isLoading)
     return (
       <p className="LinkedPlacesState" role="status">
         <AppText as="span" tone="muted">
-          근처 장소를 찾고 있어요.
+          {messages.loading}
         </AppText>
       </p>
     );
@@ -69,11 +80,11 @@ function NearbyPlaceList({
       <div className="LinkedPlacesState">
         <p role="alert">
           <AppText as="span" tone="muted">
-            근처 장소를 불러오지 못했어요.
+            {messages.error}
           </AppText>
         </p>
         <AppButton variant="outline" onClick={onRetry}>
-          다시 시도
+          {messages.retry}
         </AppButton>
       </div>
     );
@@ -81,29 +92,30 @@ function NearbyPlaceList({
     return (
       <p className="LinkedPlacesState" role="status">
         <AppText as="span" tone="muted">
-          반경 1km 안에 연계 장소가 없어요.
+          {messages.empty}
         </AppText>
       </p>
     );
   return (
-    <ul className="LinkedPlacesList" aria-label="근처 연계 장소">
+    <ul className="LinkedPlacesList" aria-label={messages.listLabel}>
       {places.map((place) => (
         <li
           className="LinkedPlacesCard"
           key={place.id}
           onClick={() => track({ name: "linked_place_card_press", placeId: place.id })}
         >
-          <AppCaption as="span">{selected?.name} 기준</AppCaption>
+          <AppCaption as="span">{messages.reference(selected?.name ?? "")}</AppCaption>
           <AppHeading as="h3" size="sm">
             {place.name}
           </AppHeading>
+          <RomanizedPlaceName name={place.name} />
           <div className="LinkedPlacesCardMeta">
             <AppBadge size="xs" tone="brand" variant="weak">
               {place.themeName}
             </AppBadge>
             {renderThemeHelp?.(place)}
             <AppBadge size="xs" tone="neutral" variant="weak">
-              반경 1km
+              {messages.radius}
             </AppBadge>
           </div>
         </li>
@@ -114,11 +126,12 @@ function NearbyPlaceList({
 
 export function LinkedPlacesContent(props: LinkedPlacesContentProps): ReactElement {
   const { references, selected, places, isLoading, isError, onSelect } = props;
+  const messages = useLocalizedMessages(EXPLORATION_MESSAGES).linkedPlaces;
   if (!selected)
     return (
       <p className="LinkedPlacesState" role="status">
         <AppText as="span" tone="muted">
-          코스에 담긴 서울에디션 장소가 없어요.
+          {messages.noReference}
         </AppText>
       </p>
     );
@@ -129,7 +142,7 @@ export function LinkedPlacesContent(props: LinkedPlacesContentProps): ReactEleme
       value={selected.id}
       onValueChange={onSelect}
     >
-      <AppTabs.List aria-label="추천 기준 서울에디션 장소">
+      <AppTabs.List aria-label={messages.tabsLabel}>
         {references.map((place) => (
           <AppTabs.Trigger key={place.id} value={place.id} className="LinkedPlacesReference">
             <ReferenceImage imageUrl={place.imageUrl} />
@@ -155,9 +168,9 @@ export function LinkedPlacesContent(props: LinkedPlacesContentProps): ReactEleme
             <>
               <div className="LinkedPlacesListHeading">
                 <AppHeading as="h2" size="sm">
-                  근처 추천 장소{!isLoading && !isError ? ` ${places.length}곳` : ""}
+                  {messages.title(!isLoading && !isError ? places.length : null)}
                 </AppHeading>
-                <AppCaption>{selected.name} 기준 · 반경 1km</AppCaption>
+                <AppCaption>{messages.referenceCaption(selected.name)}</AppCaption>
               </div>
               <NearbyPlaceList {...props} />
             </>
@@ -175,6 +188,7 @@ export function LinkedPlacesPanel({
   returnFocus,
   ...content
 }: LinkedPlacesContentProps & ExplorationPanelLifecycleProps): ReactElement {
+  const messages = useLocalizedMessages(EXPLORATION_MESSAGES).linkedPlaces;
   const [activeSnapPoint, setActiveSnapPoint] = useState<PanelSnapPoint | null>(
     FLOATING_PANEL_SHEET_OPTIONS.snapPoints[0]
   );
@@ -194,13 +208,13 @@ export function LinkedPlacesPanel({
     >
       <AppResponsivePanel.Content
         className="LinkedPlacesPanel"
-        title="서울에디션25 장소"
+        title={messages.panelTitle}
         width="var(--sg-detail-width)"
         onExitComplete={onExitComplete}
         returnFocus={returnFocus}
         showHandle
       >
-        <AppResponsivePanel.Body className="LinkedPlacesBody" aria-label="연계 장소 추천">
+        <AppResponsivePanel.Body className="LinkedPlacesBody" aria-label={messages.bodyLabel}>
           <LinkedPlacesContent {...content} />
         </AppResponsivePanel.Body>
       </AppResponsivePanel.Content>
