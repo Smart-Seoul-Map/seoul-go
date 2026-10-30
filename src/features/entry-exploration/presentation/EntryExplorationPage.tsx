@@ -87,9 +87,11 @@ export function EntryExplorationPage({
     requestDartView,
     rouletteMapRectStore,
   } = useEntryExplorationDartShot();
+  // 번호 안내가 열려 있는 동안에는 해치 대사를 숨겨, 안내를 닫은 뒤에 보이게 한다.
   const characterSpeech = useEntryCharacterSpeech({
     hasStarted,
     isDartActive: dartShot.isGuideVisible,
+    isPaused: isNumberGuideOpen,
   });
   const openNumberGuide = (source: "first_entry" | "number_button"): void => {
     track({ name: "entry_guide_open", source });
@@ -154,7 +156,7 @@ export function EntryExplorationPage({
     onRouletteCameraSettled,
     onRouletteEntryBlocked: () => {
       track({ name: "entry_roulette_blocked" });
-      showToast({ message: ENTRY_GUIDE_MESSAGES.toast.numberRequired });
+      showToast({ message: ENTRY_GUIDE_MESSAGES.toast.rouletteNumberRequired });
     },
     onRouletteHighlight,
     onRouletteLayoutChange,

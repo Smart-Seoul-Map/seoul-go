@@ -7,6 +7,8 @@ export const ENTRY_GUIDE_MESSAGES = {
   },
   toast: {
     numberRequired: "장소를 방문해 번호를 모으면, 그 번호 줄에 다트를 던질 수 있어요",
+    rouletteNumberRequired:
+      "장소를 방문해 번호를 모으면, 그 번호 줄 위에서 시작 지점을 뽑을 수 있어요",
     numberReward: "번호를 추가했어요",
     numberRewardAction: "다트게임하기",
   },

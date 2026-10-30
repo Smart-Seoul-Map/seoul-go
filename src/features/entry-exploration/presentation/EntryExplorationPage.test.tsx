@@ -78,8 +78,11 @@ describe("EntryExplorationPage", () => {
   test("explains how to unlock the grid when the roulette entry is rejected", () => {
     renderEntryExplorationPage();
     startExploration();
+    trackMock.mockClear();
     act(() => gridOptions.onRouletteEntryBlocked?.());
-    expect(screen.getByText(ENTRY_GUIDE_MESSAGES.toast.numberRequired)).toBeTruthy();
+    expect(screen.getByText(ENTRY_GUIDE_MESSAGES.toast.rouletteNumberRequired)).toBeTruthy();
+    expect(screen.queryByText(ENTRY_GUIDE_MESSAGES.toast.numberRequired)).toBeNull();
+    expect(trackMock).toHaveBeenCalledExactlyOnceWith({ name: "entry_roulette_blocked" });
   });
 
   test("passes restored numbers to the dart and adds new numbers only after the place panel closes", () => {
@@ -198,9 +201,11 @@ describe("EntryExplorationPage", () => {
     });
     expect(screen.getByRole("dialog", { name: "해방촌신흥시장" })).toBeTruthy();
     expect(dartViewControls.requestApproach).not.toHaveBeenCalled();
+    trackMock.mockClear();
 
     fireEvent.click(screen.getByRole("button", { name: DART_TOAST_ACTION }));
 
+    expect(trackMock).toHaveBeenCalledExactlyOnceWith({ name: "entry_number_reward_action" });
     expect(screen.queryByRole("dialog", { name: "해방촌신흥시장" })).toBeNull();
     expect(dartViewControls.requestApproach).toHaveBeenCalledOnce();
     expect(screen.queryByText(TOAST_MESSAGE)).toBeNull();
@@ -436,6 +441,53 @@ describe("EntryExplorationPage", () => {
     });
     fireEvent.click(screen.getByRole("button", { name: "닫기" }));
     expect(getSpeechText()).toBe("");
+  });
+
+  test("keeps Haechi's intro line hidden while the first-entry guide is open", () => {
+    localStorage.removeItem(ENTRY_GUIDE_SEEN_STORAGE_KEY);
+    renderEntryExplorationPage();
+    startExploration();
+    act(() => characterMovingChange?.(false));
+
+    expect(screen.getByRole("dialog", { name: "번호 안내" })).toBeTruthy();
+    expect(getSpeechText()).toBe("");
+
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+
+    expect(screen.queryByRole("dialog", { name: "번호 안내" })).toBeNull();
+    expect(getSpeechText()).toContain(ENTRY_GUIDE_MESSAGES.speech.intro);
+  });
+
+  test("reopens the number guide from the ! button and pauses Haechi's line until it closes", () => {
+    const firstNumberLine = ENTRY_GUIDE_MESSAGES.speech.firstNumber([54, 49]);
+    renderEntryExplorationPage();
+    startExploration();
+    act(() => characterMovingChange?.(false));
+    act(() => {
+      placeVisits?.[FIRST_PLACE_ID].update({ x: 10, z: 20 }, { x: 10, z: 20 });
+    });
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    expect(getSpeechText()).toContain(firstNumberLine);
+    trackMock.mockClear();
+
+    fireEvent.click(screen.getByRole("button", { name: "번호 안내" }));
+
+    expect(screen.getByRole("dialog", { name: "번호 안내" })).toBeTruthy();
+    expect(trackMock).toHaveBeenCalledExactlyOnceWith({
+      name: "entry_guide_open",
+      source: "number_button",
+    });
+    expect(getSpeechText()).toBe("");
+
+    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+
+    expect(screen.queryByRole("dialog", { name: "번호 안내" })).toBeNull();
+    expect(trackMock).toHaveBeenLastCalledWith({
+      name: "entry_guide_close",
+      step: 1,
+      completed: false,
+    });
+    expect(getSpeechText()).toContain(firstNumberLine);
   });
 
   test("shows the exploration UI only after the scene reports the intro start", () => {

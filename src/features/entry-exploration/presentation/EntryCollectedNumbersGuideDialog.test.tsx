@@ -48,6 +48,17 @@ describe("EntryCollectedNumbersGuideDialog", () => {
     expect(trackMock).toHaveBeenCalledWith({ name: "entry_guide_close", step: 3, completed: true });
   });
 
+  test("does not mention slot numbers on any step", () => {
+    render(<EntryCollectedNumbersGuideDialog open onOpenChange={vi.fn()} />);
+    const dialog = screen.getByRole("dialog", { name: ENTRY_GUIDE_MESSAGES.numberGuide.title });
+
+    STEPS.forEach((step, index) => {
+      if (index > 0) goToStep(1);
+      expect(screen.getByRole("heading", { name: step.title })).toBeTruthy();
+      expect(dialog.textContent).not.toContain("슬롯");
+    });
+  });
+
   test("starts again from the first step when reopened", () => {
     const { rerender } = render(<EntryCollectedNumbersGuideDialog open onOpenChange={vi.fn()} />);
     goToStep(2);

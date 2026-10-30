@@ -8,6 +8,7 @@ import { ENTRY_GUIDE_MESSAGES } from "../config/entryGuideMessages";
 type UseEntryCharacterSpeechOptions = {
   hasStarted: boolean;
   isDartActive: boolean;
+  isPaused: boolean;
 };
 
 export type EntryCharacterSpeechLine =
@@ -25,6 +26,7 @@ type SpeechStatus = "pending" | "visible" | "ended";
 export function useEntryCharacterSpeech({
   hasStarted,
   isDartActive,
+  isPaused,
 }: UseEntryCharacterSpeechOptions): EntryCharacterSpeech {
   const [anchor] = useState(createCharacterSpeechAnchor);
   const [line, setLine] = useState<EntryCharacterSpeechLine>({ key: "intro" });
@@ -52,7 +54,8 @@ export function useEntryCharacterSpeech({
     setStatus("ended");
   }
 
-  const message = status === "visible" ? toSpeechMessage(line) : null;
+  // Pausing only hides the bubble; the line keeps its status and shows again once resumed.
+  const message = status === "visible" && !isPaused ? toSpeechMessage(line) : null;
 
   return { anchor, message, handleCharacterMovingChange, say };
 }
