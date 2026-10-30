@@ -5,7 +5,8 @@ import { mockIntroEdition, startIntro } from "./helpers/introEdition";
 const DESKTOP = { width: 1366, height: 900 };
 const MAX_WALK_STEPS = 12;
 // Canvas area kept clear of the number panel (bottom left) and toasts (bottom) when clicking.
-const CLICK_AREA = { left: 0.05, right: 0.95, top: 0.05, bottom: 0.85 };
+// 위쪽 14%는 비워 둔다: 오른쪽 위 도움말 입구(REQ-F-009)가 장면 클릭을 받지 않게 한다.
+const CLICK_AREA = { left: 0.05, right: 0.95, top: 0.14, bottom: 0.85 };
 // The camera shows cameraViewSize (19) world units across the canvas height, so one screen pixel
 // covers at least 19 / height units on the ground.
 const CAMERA_VIEW_SIZE = 19;

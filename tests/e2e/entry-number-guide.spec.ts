@@ -17,7 +17,8 @@ const WIDE_DESKTOP = { width: 1800, height: 900 };
 const EDITION_THEME_ID = "1786321258890";
 const MAX_WALK_STEPS = 10;
 // Canvas area kept clear of the number panel (bottom left) and toasts (bottom) when clicking.
-const CLICK_AREA = { left: 0.05, right: 0.95, top: 0.05, bottom: 0.85 };
+// 위쪽 14%는 비워 둔다: 오른쪽 위 도움말 입구(REQ-F-009)가 장면 클릭을 받지 않게 한다.
+const CLICK_AREA = { left: 0.05, right: 0.95, top: 0.14, bottom: 0.85 };
 const DART_CLOSE_LABEL = "격자번호 다트 닫기";
 
 type GroundPoint = { x: number; z: number };
