@@ -503,6 +503,8 @@ describe("EntryExplorationPage", () => {
     fireEvent.click(screen.getByRole("button", { name: "번호 안내" }));
 
     expect(screen.getByRole("dialog", { name: "번호 안내" })).toBeTruthy();
+    // "!" 팝업은 첫 진입 가이드가 아니라서 열린 동안에도 해치 대사를 숨기지 않는다.
+    expect(getSpeechText()).toContain(firstNumberLine);
     expect(trackMock).toHaveBeenCalledExactlyOnceWith({
       name: "entry_guide_open",
       source: "number_button",

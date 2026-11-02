@@ -1,7 +1,7 @@
 import { act, cleanup, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, describe, expect, test, vi } from "vitest";
 
-import { GUIDE_AI_TIMEOUT_MS } from "../config/guideAiConfig";
+import { GUIDE_AI_SESSION_TIMEOUT_MS, GUIDE_AI_TIMEOUT_MS } from "../config/guideAiConfig";
 import { normalizeGuideText } from "../domain/guideKeywordSearch";
 import {
   DESKTOP_CHROME_USER_AGENT_DATA,
@@ -317,6 +317,31 @@ describe("useGuideHelp AI 주제 찾기(REQ-F-010)", () => {
     expect(getTopicShownEvents()).toEqual([
       { name: "guide_topic_shown", topicId: NIGHT_VIEW_TOPIC_ID, via: "ai" },
     ]);
+  });
+
+  // 리뷰 M1: 최악 경로. 세션을 15초 기다려도 준비되지 않으면 검색어 찾기로 돌아가 모름 안내까지 간다.
+  test("기본 세션 준비 중에 검색어로 못 찾는 질문은 15초 안에 세션이 준비되지 않으면 모름 안내와 guide_topic_other를 한 번 남긴다", async () => {
+    const fake = createFakeLanguageModel({ holdCreate: true });
+    vi.stubGlobal("LanguageModel", fake.api);
+    const aiController = createGuideAiController();
+    aiController.prepare(); // 입구 입력칸 포커스(D1)
+    await flushPromises();
+    expect(aiController.getStatus()).toEqual({ kind: "preparing" });
+    trackMock.mockClear(); // 준비 때 남은 guide_ai_status는 빼고 질문 뒤 이벤트만 본다
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { result } = renderGuideHelp(aiController);
+
+    act(() => result.current.show({ kind: "question", question: NIGHT_VIEW_QUESTION }));
+    await act(() => vi.advanceTimersByTimeAsync(GUIDE_AI_SESSION_TIMEOUT_MS - 1_000));
+    expect(result.current.view).toEqual({ kind: "finding" });
+    await act(() => vi.advanceTimersByTimeAsync(1_000));
+
+    expect(result.current.view).toEqual({ kind: "unknown" });
+    expect(fake.prompts).toHaveLength(0);
+    expect(trackMock).toHaveBeenCalledExactlyOnceWith({
+      name: "guide_topic_other",
+      via: "keyword",
+    });
   });
 
   test("AI가 목록 밖 id를 고르면 검색어 찾기 결과를 keyword 경로로 보여 준다", async () => {

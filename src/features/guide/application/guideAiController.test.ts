@@ -548,6 +548,32 @@ describe("guideAiController.findTopicId 개발 콘솔 기록", () => {
     expectOneResultLog("timeout", { stage: "prompt", ...PROMPT_TIMING });
   });
 
+  // 리뷰 M2: 세션이 늦게 준비돼도 AI 답 상한 5초는 그때부터 따로 건다(질문 시작 기준 15초에 끊기지도, 끝없이 기다리지도 않는다).
+  test("기본 세션이 늦게 준비된 뒤 답이 5초를 넘기면 timeout stage prompt 한 줄을 남기고 null이다", async () => {
+    const { fake, controller } = setUp({ holdCreate: true, respond: NEVER_ANSWERS });
+    controller.prepare();
+    await flushPromises();
+    expect(controller.getStatus()).toEqual({ kind: "preparing" });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let isSettled = false;
+
+    const topicId = controller
+      .findTopicId(QUESTION, null, new AbortController().signal)
+      .finally(() => {
+        isSettled = true;
+      });
+    await vi.advanceTimersByTimeAsync(GUIDE_AI_SESSION_TIMEOUT_MS - 1_000); // 세션 상한 1초 전
+    fake.finishCreate();
+    await vi.advanceTimersByTimeAsync(GUIDE_AI_TIMEOUT_MS - 1_000);
+    expect(isSettled).toBe(false); // 질문 전체로는 15초를 넘었지만 세션 준비 뒤로는 5초가 안 됐다
+    await vi.advanceTimersByTimeAsync(1_000);
+    expect(isSettled).toBe(true);
+
+    await expect(topicId).resolves.toBeNull();
+    expectOneResultLog("timeout", { stage: "prompt", ...PROMPT_TIMING });
+    expectEveryCloneDestroyed(fake, 1);
+  });
+
   test("prompt()가 실패하면 error와 stage·오류 이름·메시지를 남긴다", async () => {
     const { controller } = await setUpReady({
       respond: () => Promise.reject(new Error("model crashed")),
