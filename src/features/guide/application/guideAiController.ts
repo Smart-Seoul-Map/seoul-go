@@ -2,6 +2,7 @@ import { track } from "@shared/lib/analytics/analytics";
 
 import {
   GUIDE_AI_CORE_OPTIONS,
+  GUIDE_AI_SESSION_TIMEOUT_MS,
   GUIDE_AI_TIMEOUT_MS,
   isGuideAiEnabled,
 } from "../config/guideAiConfig";
@@ -68,7 +69,8 @@ export function createGuideAiController() {
     logGuideAi({ kind: "availability", value: availability, consent });
   }
 
-  // 패널을 열 때 부른다(요구 1). 페이지에서 처음 한 번만 확인한다. 꺼져 있으면 LanguageModel을 건드리지 않는다.
+  // 패널을 열 때(요구 1)와 입구 입력칸에 포커스가 갈 때 부른다. 페이지 로드 때는 부르지 않는다(인트로 3D와 GPU를 나눠 쓴다).
+  // 페이지에서 처음 한 번만 확인한다. 꺼져 있으면 LanguageModel을 건드리지 않는다.
   function prepare(): void {
     if (hasPrepared || !isGuideAiEnabled()) return;
     hasPrepared = true;
@@ -163,11 +165,17 @@ export function createGuideAiController() {
     prepare();
   }
 
-  function canFindTopic(): boolean {
-    return status.kind === "checking" || status.kind === "preparing" || status.kind === "ready";
+  // 확인·기본 세션 준비 중. 이때 온 질문은 검색어 찾기를 먼저 보고(useGuideHelp), 못 찾을 때만 세션을 기다린다.
+  function isPreparing(): boolean {
+    return status.kind === "checking" || status.kind === "preparing";
   }
 
-  // AI가 고른 주제 id. "other"·목록 밖 id·깨진 JSON·5초 초과·중단·오류는 모두 null(=검색어 찾기)이다.
+  function canFindTopic(): boolean {
+    return isPreparing() || status.kind === "ready";
+  }
+
+  // AI가 고른 주제 id. "other"·목록 밖 id·깨진 JSON·시간 초과·중단·오류는 모두 null(=검색어 찾기)이다.
+  // 시간 상한은 단계마다 따로 건다: 기본 세션 기다림 15초(준비 중일 때만), 그다음 AI 답 5초.
   async function findTopicId(
     question: string,
     situation: GuideSituation | null,
@@ -187,12 +195,17 @@ export function createGuideAiController() {
     let stage: GuideAiStage = "session";
     const attempt = new AbortController();
     const abortAttempt = (): void => attempt.abort(signal.reason);
-    const timer = setTimeout(
-      () => attempt.abort(new DOMException("Guide AI timed out", "TimeoutError")),
-      GUIDE_AI_TIMEOUT_MS
-    );
+    let timer: ReturnType<typeof setTimeout> | undefined;
+    const limitAttempt = (ms: number): void => {
+      clearTimeout(timer);
+      timer = setTimeout(
+        () => attempt.abort(new DOMException("Guide AI timed out", "TimeoutError")),
+        ms
+      );
+    };
     signal.addEventListener("abort", abortAttempt, { once: true });
     try {
+      limitAttempt(GUIDE_AI_SESSION_TIMEOUT_MS); // ready면 기다리지 않고 바로 아래에서 5초로 바꾼다
       const base = baseSession ?? (await untilAborted(pendingBaseSession, attempt.signal));
       steps.sessionMs = elapsedMs(startedAt);
       if (!base) {
@@ -200,6 +213,7 @@ export function createGuideAiController() {
         return null;
       }
       stage = "prompt";
+      limitAttempt(GUIDE_AI_TIMEOUT_MS);
       const raw = await promptAnswer(base, question, situation, attempt.signal, steps);
       const answer = classifyGuideAiAnswer(raw, GUIDE_TOPIC_IDS);
       const timing = { ...steps, ms: elapsedMs(startedAt) };
@@ -212,7 +226,7 @@ export function createGuideAiController() {
       return answer.kind === "topic" ? answer.id : null;
     } catch (error) {
       const timing = { ...steps, ms: elapsedMs(startedAt) };
-      // 밖에서 멈춘 것(새 질문·닫기)을 먼저 본다. 아니면서 attempt가 멈췄으면 5초 타이머다.
+      // 밖에서 멈춘 것(새 질문·닫기)을 먼저 본다. 아니면서 attempt가 멈췄으면 단계별 시간 상한이다.
       if (signal.aborted) logGuideAi({ kind: "aborted", ...timing });
       else if (attempt.signal.aborted) logGuideAi({ kind: "timeout", stage, ...timing });
       else logGuideAi({ kind: "error", stage, ...describeGuideAiError(error), ...timing });
@@ -236,6 +250,7 @@ export function createGuideAiController() {
     accept,
     decline,
     turnOn,
+    isPreparing,
     canFindTopic,
     findTopicId,
   };

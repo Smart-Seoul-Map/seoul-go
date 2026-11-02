@@ -10,7 +10,7 @@ export type GuideHelpView =
   | { kind: "home" }
   | { kind: "all" }
   | { kind: "unknown" }
-  | { kind: "finding" } // REQ-F-010: AI가 주제를 고르는 중(최대 5초)
+  | { kind: "finding" } // REQ-F-010: AI가 주제를 고르는 중(AI 답 최대 5초, 준비 중이면 세션 대기 최대 15초 더)
   | {
       kind: "answer";
       topicId: GuideTopicId;

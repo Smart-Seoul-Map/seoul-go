@@ -120,6 +120,7 @@ export function EntryExplorationRoute(): ReactElement {
         <GuideHelpEntry
           onOpen={openHelpHome}
           onAsk={(question) => guide.show({ kind: "question", question })}
+          onInputFocus={guide.ai.prepare}
         />
       }
       renderHelpPanel={(situation) => (

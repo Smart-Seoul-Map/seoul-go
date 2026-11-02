@@ -4,6 +4,7 @@ import { track } from "@shared/lib/analytics/analytics";
 
 import type { GuideSituation } from "../domain/guideChips";
 import { guideAiController, type GuideAiController } from "./guideAiController";
+import { logGuideAi } from "./guideAiDebugLog";
 import {
   resolveGuideHelpRequest,
   resolveGuideQuestion,
@@ -46,16 +47,27 @@ export function useGuideHelp({ aiController = guideAiController }: UseGuideHelpO
         showView(resolveGuideHelpRequest(request));
         return;
       }
+      const { question } = request;
+      // AI 준비 중이면 검색어 찾기를 먼저 본다. 답이 있으면 준비를 기다리지 않고 바로 보여 준다(AI 안 부름).
+      const keywordFirstView = aiController.isPreparing() ? resolveGuideQuestion(question) : null;
+      if (keywordFirstView?.kind === "answer") {
+        logGuideAi({
+          kind: "keyword-first",
+          topicId: keywordFirstView.topicId,
+          status: aiController.getStatus().kind,
+        });
+        showView(keywordFirstView);
+        return;
+      }
       const pending = new AbortController();
       pendingQuestionRef.current = pending;
       setState({ isOpen: true, view: { kind: "finding" } });
-      const { question } = request;
       void aiController
         .findTopicId(question, situationRef.current, pending.signal)
         .then((topicId) => {
           if (pending.signal.aborted) return; // 그사이 다른 화면을 열었거나 닫았다
           pendingQuestionRef.current = null;
-          // other·실패·5초 초과 → 검색어 찾기 → 없으면 모름 안내(요구 14·15)
+          // other·실패·시간 초과 → 검색어 찾기 → 없으면 모름 안내(요구 14·15)
           showView(
             topicId
               ? { kind: "answer", topicId, via: "ai", alternativeTopicIds: [] }
@@ -88,6 +100,7 @@ export function useGuideHelp({ aiController = guideAiController }: UseGuideHelpO
     syncSituation,
     ai: {
       status: aiStatus,
+      prepare: aiController.prepare, // 입구 입력칸 포커스에서 준비를 미리 시작한다
       accept: aiController.accept,
       decline: aiController.decline,
       turnOn: aiController.turnOn,

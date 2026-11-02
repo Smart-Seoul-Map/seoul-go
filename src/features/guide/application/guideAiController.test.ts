@@ -1,6 +1,10 @@
 import { afterEach, beforeEach, describe, expect, test, vi, type MockInstance } from "vitest";
 
-import { GUIDE_AI_CORE_OPTIONS, GUIDE_AI_TIMEOUT_MS } from "../config/guideAiConfig";
+import {
+  GUIDE_AI_CORE_OPTIONS,
+  GUIDE_AI_SESSION_TIMEOUT_MS,
+  GUIDE_AI_TIMEOUT_MS,
+} from "../config/guideAiConfig";
 import { GUIDE_TOPICS, GUIDE_TOPIC_IDS } from "../config/guideTopics";
 import {
   GUIDE_AI_CONSENT_STORAGE_KEY,
@@ -348,18 +352,50 @@ describe("guideAiController.findTopicId", () => {
     expectEveryCloneDestroyed(fake, 1);
   });
 
-  test("기본 세션이 5초 안에 준비되지 않으면 null이다(첫 질문)", async () => {
+  test("준비 중이면 기본 세션을 5초가 지나도 기다리고, 15초 안에 준비되지 않으면 묻지 않고 null이다(첫 질문)", async () => {
     const { fake, controller } = setUp({ availability: "available", holdCreate: true });
     controller.prepare();
     await flushPromises();
     expect(controller.getStatus()).toEqual({ kind: "preparing" });
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    let isSettled = false;
 
-    const topicId = controller.findTopicId("스탬프 모으는 법", null, new AbortController().signal);
+    const topicId = controller
+      .findTopicId("스탬프 모으는 법", null, new AbortController().signal)
+      .finally(() => {
+        isSettled = true;
+      });
     await vi.advanceTimersByTimeAsync(GUIDE_AI_TIMEOUT_MS);
+    expect(isSettled).toBe(false); // AI 답 5초는 세션 기다림에 쓰지 않는다
+    await vi.advanceTimersByTimeAsync(GUIDE_AI_SESSION_TIMEOUT_MS - GUIDE_AI_TIMEOUT_MS);
 
     await expect(topicId).resolves.toBeNull();
     expect(fake.prompts).toHaveLength(0);
+  });
+
+  test("기본 세션이 늦게 준비되면 AI 답은 그때부터 새로 5초를 기다린다", async () => {
+    let answer: (raw: string) => void = () => {};
+    const { fake, controller } = setUp({
+      holdCreate: true,
+      respond: () =>
+        new Promise<string>((resolve) => {
+          answer = resolve;
+        }),
+    });
+    controller.prepare();
+    await flushPromises();
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+
+    const topicId = controller.findTopicId("스탬프 모으는 법", null, new AbortController().signal);
+    await vi.advanceTimersByTimeAsync(GUIDE_AI_SESSION_TIMEOUT_MS - 1_000); // 세션 상한 1초 전
+    fake.finishCreate();
+    // 질문 전체로는 15초를 넘었지만 세션이 준비된 뒤로는 5초가 안 됐다.
+    await vi.advanceTimersByTimeAsync(GUIDE_AI_TIMEOUT_MS - 1_000);
+    expect(fake.prompts).toHaveLength(1);
+    answer('{"topic":"usage.stamps"}');
+
+    await expect(topicId).resolves.toBe("usage.stamps");
+    expectEveryCloneDestroyed(fake, 1);
   });
 
   test("부른 쪽이 중단하면 null이고 clone은 destroy된다", async () => {
@@ -487,7 +523,7 @@ describe("guideAiController.findTopicId 개발 콘솔 기록", () => {
     expectOneResultLog("aborted", PROMPT_TIMING);
   });
 
-  test("기본 세션을 기다리다 5초가 넘으면 timeout stage session을 남긴다", async () => {
+  test("기본 세션을 기다리다 15초가 넘으면 timeout stage session을 남긴다", async () => {
     const { controller } = setUp({ holdCreate: true });
     controller.prepare();
     await flushPromises();
@@ -495,7 +531,7 @@ describe("guideAiController.findTopicId 개발 콘솔 기록", () => {
     vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
 
     const topicId = controller.findTopicId(QUESTION, null, new AbortController().signal);
-    await vi.advanceTimersByTimeAsync(GUIDE_AI_TIMEOUT_MS);
+    await vi.advanceTimersByTimeAsync(GUIDE_AI_SESSION_TIMEOUT_MS);
     await topicId;
 
     expectOneResultLog("timeout", { stage: "session", ms: expect.any(Number) });

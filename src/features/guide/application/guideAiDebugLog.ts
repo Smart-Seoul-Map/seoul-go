@@ -18,6 +18,7 @@ export type GuideAiDebugEvent =
   | { kind: "session-ready"; ms: number }
   | { kind: "session-error"; name: string; message: string }
   | { kind: "skipped"; status: string }
+  | { kind: "keyword-first"; topicId: string; status: string } // 준비 중이라 검색어 찾기로 바로 답함
   | ({ kind: "topic"; topicId: string; raw: string } & GuideAiTiming)
   | ({ kind: "other" | "invalid"; raw: string } & GuideAiTiming)
   | ({ kind: "timeout"; stage: GuideAiStage } & GuideAiTiming)

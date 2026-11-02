@@ -11,6 +11,7 @@ import {
   type FakeLanguageModelOptions,
 } from "../testing/fakeLanguageModel";
 import { createGuideAiController, type GuideAiController } from "./guideAiController";
+import { resolveGuideQuestion } from "./guideHelpView";
 import { useGuideHelp } from "./useGuideHelp";
 
 const { trackMock } = vi.hoisted(() => ({ trackMock: vi.fn() }));
@@ -23,6 +24,22 @@ vi.mock("@shared/lib/analytics/analytics", async (importOriginal) => ({
 const KNOWN_QUESTION = "서울에디션이 뭐야 비밀문장Q7";
 const UNKNOWN_QUESTION = "오늘 점심 뭐 먹지 비밀문장Z9";
 const DART_BLOCKED_QUESTION = "다트가 안 돼";
+// 검색어 찾기로는 못 찾는 질문(후속 2 사용자 확인 문장). AI는 야경명소 주제를 고른다고 가정한다.
+const NIGHT_VIEW_QUESTION = "밤에 가면 예쁜 곳 표시는 뭐야?";
+const NIGHT_VIEW_TOPIC_ID = "theme.1741228380725";
+// 검색어 '도장'에 걸리는 질문.
+const STAMP_QUESTION = "방문 인증 도장은 몇 개까지 받아 비밀문장K1";
+// 질문 하나의 결과 기록. prepare()가 남기는 availability·session-ready·session-error는 세지 않는다.
+const QUESTION_RESULT_KINDS = [
+  "keyword-first",
+  "skipped",
+  "aborted",
+  "timeout",
+  "error",
+  "topic",
+  "other",
+  "invalid",
+];
 const NEVER_ANSWERS = (): Promise<string> => new Promise<string>(() => {});
 
 // 테스트마다 새 컨트롤러를 넣는다. 페이지에 하나인 guideAiController는 테스트 사이에 상태가 이어진다.
@@ -200,14 +217,13 @@ describe("useGuideHelp AI 주제 찾기(REQ-F-010)", () => {
     stubUserAgentData(DESKTOP_CHROME_USER_AGENT_DATA);
   });
 
-  test("질문을 보내면 패널을 열 때 AI를 준비하고, 찾는 중을 거쳐 AI가 고른 답을 ai 경로로 남긴다", async () => {
-    const fake = createFakeLanguageModel({ respond: () => '{"topic":"usage.stamps"}' });
+  test("검색어로 못 찾는 질문을 보내면 패널을 열 때 AI를 준비하고, 찾는 중을 거쳐 AI가 고른 답을 ai 경로로 남긴다", async () => {
+    expect(resolveGuideQuestion(NIGHT_VIEW_QUESTION)).toEqual({ kind: "unknown" }); // 전제
+    const fake = createFakeLanguageModel({ respond: () => `{"topic":"${NIGHT_VIEW_TOPIC_ID}"}` });
     vi.stubGlobal("LanguageModel", fake.api);
     const { result } = renderGuideHelp();
 
-    act(() =>
-      result.current.show({ kind: "question", question: "방문 인증 도장은 몇 개까지 받아?" })
-    );
+    act(() => result.current.show({ kind: "question", question: NIGHT_VIEW_QUESTION }));
     expect(fake.availabilityCalls).toHaveLength(1);
     expect(result.current).toMatchObject({ isOpen: true, view: { kind: "finding" } });
 
@@ -215,13 +231,91 @@ describe("useGuideHelp AI 주제 찾기(REQ-F-010)", () => {
 
     expect(result.current.view).toEqual({
       kind: "answer",
-      topicId: "usage.stamps",
+      topicId: NIGHT_VIEW_TOPIC_ID,
       via: "ai",
       alternativeTopicIds: [],
     });
     expect(result.current.ai.status).toEqual({ kind: "ready" });
     expect(getTopicShownEvents()).toEqual([
-      { name: "guide_topic_shown", topicId: "usage.stamps", via: "ai" },
+      { name: "guide_topic_shown", topicId: NIGHT_VIEW_TOPIC_ID, via: "ai" },
+    ]);
+  });
+
+  // 후속 2 D2: 준비 중(checking·preparing)에 온 질문은 검색어 찾기를 먼저 본다.
+  test.each([
+    ["확인 중", "checking", false],
+    ["기본 세션 준비 중", "preparing", true],
+  ])(
+    "%s에 검색어로 찾히는 질문은 AI를 기다리지 않고 바로 keyword 답을 보여 주고 keyword-first 한 줄만 남긴다",
+    async (_name, status, isPreparedBeforeAsk) => {
+      vi.stubEnv("DEV", true); // 개발 콘솔 기록은 개발 빌드에서만 남긴다
+      const consoleInfo = vi.spyOn(console, "info").mockImplementation(() => {});
+      const fake = createFakeLanguageModel({
+        holdCreate: true,
+        respond: () => '{"topic":"usage.course"}',
+      });
+      vi.stubGlobal("LanguageModel", fake.api);
+      const aiController = createGuideAiController();
+      if (isPreparedBeforeAsk) {
+        aiController.prepare(); // 입구 입력칸 포커스(D1)
+        await flushPromises();
+      }
+      const { result } = renderGuideHelp(aiController);
+
+      act(() => result.current.show({ kind: "question", question: STAMP_QUESTION }));
+      const keywordView = result.current.view;
+      await act(flushPromises); // 뒤에서 끝나는 AI 준비가 화면을 바꾸지 않는다
+
+      expect(keywordView).toMatchObject({
+        kind: "answer",
+        topicId: "usage.stamps",
+        via: "keyword",
+      });
+      expect(result.current.view).toBe(keywordView);
+      expect(fake.prompts).toHaveLength(0);
+      expect(getTopicShownEvents()).toEqual([
+        { name: "guide_topic_shown", topicId: "usage.stamps", via: "keyword" },
+      ]);
+      const logs: unknown[][] = consoleInfo.mock.calls;
+      expect(logs.filter(([, kind]) => QUESTION_RESULT_KINDS.includes(String(kind)))).toEqual([
+        ["[guide-ai]", "keyword-first", { topicId: "usage.stamps", status }],
+      ]);
+      expect(JSON.stringify(logs)).not.toContain("비밀문장K1");
+    }
+  );
+
+  test("기본 세션 준비 중에 검색어로 못 찾는 질문은 5초가 지나도 찾는 중으로 세션을 기다렸다가 AI가 고른 답을 보여 준다", async () => {
+    const fake = createFakeLanguageModel({
+      holdCreate: true,
+      respond: () => `{"topic":"${NIGHT_VIEW_TOPIC_ID}"}`,
+    });
+    vi.stubGlobal("LanguageModel", fake.api);
+    const aiController = createGuideAiController();
+    aiController.prepare(); // 입구 입력칸 포커스(D1)
+    await flushPromises();
+    expect(aiController.getStatus()).toEqual({ kind: "preparing" });
+    vi.useFakeTimers({ toFake: ["setTimeout", "clearTimeout"] });
+    const { result } = renderGuideHelp(aiController);
+
+    act(() => result.current.show({ kind: "question", question: NIGHT_VIEW_QUESTION }));
+    await act(() => vi.advanceTimersByTimeAsync(GUIDE_AI_TIMEOUT_MS));
+    expect(result.current.view).toEqual({ kind: "finding" });
+    expect(fake.prompts).toHaveLength(0);
+
+    await act(async () => {
+      fake.finishCreate();
+      await vi.advanceTimersByTimeAsync(0);
+    });
+
+    expect(result.current.view).toEqual({
+      kind: "answer",
+      topicId: NIGHT_VIEW_TOPIC_ID,
+      via: "ai",
+      alternativeTopicIds: [],
+    });
+    expect(fake.prompts).toHaveLength(1);
+    expect(getTopicShownEvents()).toEqual([
+      { name: "guide_topic_shown", topicId: NIGHT_VIEW_TOPIC_ID, via: "ai" },
     ]);
   });
 

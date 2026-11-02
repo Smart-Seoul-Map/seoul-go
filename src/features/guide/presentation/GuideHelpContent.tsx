@@ -74,7 +74,7 @@ export function GuideHelpContent({
         </div>
       );
     case "finding":
-      // REQ-F-010: AI가 고르는 중(최대 5초). aria-live 영역 안이라 낭독된다.
+      // REQ-F-010: AI가 고르는 중(AI 답 최대 5초, 준비 중이면 앞에 세션 대기 최대 15초). aria-live 영역 안이라 낭독된다.
       return (
         <div className="GuideHelpView">
           <AppText>{helpMessages.ai.finding}</AppText>

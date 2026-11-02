@@ -10,11 +10,12 @@ import "./guide-help.css";
 type GuideHelpEntryProps = {
   onOpen: () => void;
   onAsk: (question: string) => void;
+  onInputFocus?: () => void; // app이 AI 준비 시작(guide.ai.prepare)을 넘긴다
 };
 
 // 화면 도움말 입구: 말풍선 아이콘 + 한 줄 입력(모바일은 아이콘만, 입력은 패널 머리글에 있다).
 // data-guide-help-trigger: 열린 패널의 내용을 바꾸는 곳이라 패널 밖 누르기로 보지 않는다.
-export function GuideHelpEntry({ onOpen, onAsk }: GuideHelpEntryProps): ReactElement {
+export function GuideHelpEntry({ onOpen, onAsk, onInputFocus }: GuideHelpEntryProps): ReactElement {
   const messages = useLocalizedMessages(GUIDE_HELP_MESSAGES);
 
   return (
@@ -28,7 +29,7 @@ export function GuideHelpEntry({ onOpen, onAsk }: GuideHelpEntryProps): ReactEle
       >
         <span aria-hidden="true">?</span>
       </button>
-      <GuideQuestionForm variant="entry" onAsk={onAsk} />
+      <GuideQuestionForm variant="entry" onAsk={onAsk} onInputFocus={onInputFocus} />
     </div>
   );
 }

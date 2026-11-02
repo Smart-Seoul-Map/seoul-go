@@ -122,6 +122,7 @@ function DistrictExplorationRouteContent({
           <GuideHelpEntry
             onOpen={() => guide.show({ kind: "home" })}
             onAsk={(question) => guide.show({ kind: "question", question })}
+            onInputFocus={guide.ai.prepare}
           />
         }
         isHelpPanelOpen={guide.isOpen}

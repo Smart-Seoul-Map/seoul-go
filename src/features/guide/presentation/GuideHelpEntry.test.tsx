@@ -11,10 +11,11 @@ afterEach(cleanup);
 function renderEntry() {
   const onOpen = vi.fn();
   const onAsk = vi.fn();
-  render(<GuideHelpEntry onOpen={onOpen} onAsk={onAsk} />);
+  const onInputFocus = vi.fn();
+  render(<GuideHelpEntry onOpen={onOpen} onAsk={onAsk} onInputFocus={onInputFocus} />);
   const input = screen.getByRole("textbox", { name: GUIDE_HELP_MESSAGES_KO.inputLabel });
 
-  return { onOpen, onAsk, input, form: input.closest("form")! };
+  return { onOpen, onAsk, onInputFocus, input, form: input.closest("form")! };
 }
 
 test("말풍선 아이콘을 누르면 패널을 연다", () => {
@@ -23,6 +24,16 @@ test("말풍선 아이콘을 누르면 패널을 연다", () => {
   fireEvent.click(screen.getByRole("button", { name: GUIDE_HELP_MESSAGES_KO.openButton }));
 
   expect(onOpen).toHaveBeenCalledOnce();
+  expect(onAsk).not.toHaveBeenCalled();
+});
+
+test("입력칸에 포커스가 가면 onInputFocus를 부른다(AI 준비를 미리 시작, 후속 2 D1)", () => {
+  const { onOpen, onAsk, onInputFocus, input } = renderEntry();
+
+  fireEvent.focus(input);
+
+  expect(onInputFocus).toHaveBeenCalledOnce();
+  expect(onOpen).not.toHaveBeenCalled();
   expect(onAsk).not.toHaveBeenCalled();
 });
 

@@ -1,5 +1,9 @@
-// 질문 하나에 AI를 기다리는 최대 시간(REQ-F-010 요구 15). 넘으면 검색어 찾기 결과를 보여 준다.
+// 질문 하나에 AI 답(clone·prompt)을 기다리는 최대 시간(REQ-F-010 요구 15). 넘으면 검색어 찾기 결과를 보여 준다.
 export const GUIDE_AI_TIMEOUT_MS = 5_000;
+
+// 준비 중(checking·preparing)에 들어온 질문이 기본 세션을 기다리는 최대 시간(REQ-F-010 요구 15).
+// 요구 15는 준비 대기 15초 + AI 답 5초다. 준비가 끝난 뒤(ready)에는 기다리지 않는다. 넘으면 검색어 찾기 결과를 보여 준다.
+export const GUIDE_AI_SESSION_TIMEOUT_MS = 15_000;
 
 // 출력은 영문 주제 id JSON이라 "en"만 선언한다. 입력 언어는 선언하지 않는다
 // ('ko'는 Prompt API 공식 지원 언어가 아니라 NotSupportedError). availability()와 create()에 같은 값을 넘긴다.
