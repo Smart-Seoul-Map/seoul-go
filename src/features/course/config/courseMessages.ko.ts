@@ -10,8 +10,8 @@ export const COURSE_MESSAGES_KO = {
     remove: (name: string): string => `${name} 삭제`,
   },
   panel: {
-    title: "담긴 코스",
-    countLabel: "담긴 코스 개수",
+    title: "스탬프",
+    countLabel: "스탬프 개수",
     kakao: "카카오 도보길찾기",
     naver: "네이버 도보길찾기",
     saveImage: "이미지 저장",
@@ -22,7 +22,7 @@ export const COURSE_MESSAGES_KO = {
     bodyLabel: "담긴 장소 목록",
   },
   summary: {
-    count: (count: number): string => `담은 코스 ${count}개`,
+    count: (count: number, max: number): string => `스탬프 ${count}/${max}`,
     open: "코스 보기",
   },
   toast: {

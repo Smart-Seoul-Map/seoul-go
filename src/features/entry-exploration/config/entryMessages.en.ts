@@ -23,30 +23,23 @@ export const ENTRY_MESSAGES_EN = {
     numberReward: "Numbers added",
     numberRewardAction: "Play darts",
   },
+  // 버튼은 가로 104px라 짧게 쓴다. 줄바꿈 \n·강조 [[ ]]·{pointerAction} 자리는 ko와 같다.
+  firstEntryGuide: {
+    next: "Next",
+    confirm: "OK",
+    pointerAction: { mouse: "Click", touch: "Tap" },
+    stepText: {
+      moveTitle: "{pointerAction} the map to move\nand check out places!",
+      moveTip: "Tip! [[Nearby picks]] show theme places\nwithin 1 km right away!",
+      numberTitle: "Check a place\nto get two numbers!",
+      numberTip: "Tip! Numbers are lines on the grid map.\nDarts only go on [[your lines]]!",
+      dartTitle: "Throw a dart at a number line\nto draw a district!",
+      dartTip: "Tip! Once the dart sets the [[district]],\nyour exploration starts there!",
+    },
+  },
   numberGuide: {
     title: "Number guide",
     close: "Close",
-    previous: "Back",
-    next: "Next",
-    finish: "Start",
-    progressLabel: "Guide steps",
-    steps: [
-      {
-        title: "Visit places",
-        description:
-          "Tap the map to move Haechi. Get close to a Seoul Edition place to open its info.",
-      },
-      {
-        title: "Get numbers",
-        description:
-          "Close the place info to get 2 numbers: the row and column of that place's square.",
-      },
-      {
-        title: "Pick a district with darts",
-        description:
-          "You can only throw darts at the rows and columns of your numbers. Your exploration starts in the district of the square the dart hits.",
-      },
-    ],
     heroAlt:
       "Seoul is divided into small 1 km squares, and these numbers mark each row and column.",
     heroCaption: "Each square gets its own number.",
@@ -58,7 +51,6 @@ export const ENTRY_MESSAGES_EN = {
     nationalPointDescription:
       "A national address system that marks locations on a 10 m grid across the country.",
     nationalPointLinkLabel: "National Point Number",
-    lineTip: "The more places you visit, the more lines you can throw darts at.",
     helpLink: "View help",
   },
   numbersPanel: {

@@ -1,6 +1,8 @@
-import type { ReactElement, ReactNode } from "react";
+import { useState } from "react";
+import type { FocusEvent, KeyboardEvent, ReactElement, ReactNode } from "react";
 
-import { buildExternalSearchUrl } from "@shared/lib/externalSearch/externalSearchUrl";
+import type { ExternalSearchProviderId } from "@shared/constants/externalSearch";
+import { openExternalSearch } from "@shared/lib/externalSearch/externalSearchUrl";
 import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { AppBox } from "@shared/ui/box";
 import { AppButton } from "@shared/ui/button";
@@ -30,20 +32,91 @@ export type MapPlaceDetailPanelProps = Pick<
   onAddToCourse?: () => void;
 };
 
-function PlaceDetailActions({ place }: Pick<MapPlaceDetailPanelProps, "place">): ReactElement {
-  const messages = useLocalizedMessages(PLACES_MESSAGES);
+// 검색 목록의 제공자와 순서. 항목 이름은 사전(detail.searchMenu)에서 꺼낸다.
+const SEARCH_MENU_PROVIDER_IDS = [
+  "NAVER",
+  "GOOGLE_IMAGE",
+] as const satisfies readonly ExternalSearchProviderId[];
+
+function PlaceSearchMenu({ title }: { title: string }): ReactElement {
+  const messages = useLocalizedMessages(PLACES_MESSAGES).detail;
+  const [isOpen, setIsOpen] = useState(false);
+
+  const handleBlur = (event: FocusEvent<HTMLElement>) => {
+    if (event.currentTarget.contains(event.relatedTarget)) return;
+    setIsOpen(false);
+  };
+
+  const handleKeyDown = (event: KeyboardEvent<HTMLElement>) => {
+    if (event.key !== "Escape" || !isOpen) return;
+    event.stopPropagation();
+    setIsOpen(false);
+  };
+
+  const handleSelect = (providerId: ExternalSearchProviderId) => {
+    openExternalSearch(providerId, title);
+    setIsOpen(false);
+  };
+
   return (
-    <div className="PlaceDetailToolbar">
-      <a
+    <AppBox
+      className="MapPlaceDetailSearchMenu"
+      position="relative"
+      onBlur={handleBlur}
+      onKeyDown={handleKeyDown}
+    >
+      <button
+        type="button"
         className="MapPlaceDetailSearch"
-        href={buildExternalSearchUrl("NAVER", place.title)}
-        target="_blank"
-        rel="noopener noreferrer"
-        aria-label={messages.detail.naverSearch(place.title)}
-        title={messages.detail.naverSearchTitle}
+        aria-label={messages.search(title)}
+        aria-haspopup="menu"
+        aria-expanded={isOpen}
+        title={messages.searchTitle}
+        onClick={() => setIsOpen((current) => !current)}
       >
         <span aria-hidden="true" className="MapPlaceDetailSearchIcon" />
-      </a>
+      </button>
+      <AppBox
+        className="MapPlaceDetailSearchList"
+        data-open={isOpen}
+        aria-hidden={!isOpen}
+        inert={!isOpen}
+        position="absolute"
+        top="100%"
+        right={0}
+        zIndex={1}
+        display="grid"
+        minWidth="max-content"
+        mt="spacing.1"
+        p="spacing.1"
+        bg="bg.surfacePaper"
+        borderColor="stroke.weak"
+        borderWidth="strokeWidth.surface"
+        borderRadius="radius.4_5"
+        boxShadow="shadow.raised"
+      >
+        <AppBox role="menu" display="flex" flexDirection="column" minHeight="0" overflowY="hidden">
+          {SEARCH_MENU_PROVIDER_IDS.map((providerId) => (
+            <AppButton
+              key={providerId}
+              role="menuitem"
+              variant="ghost"
+              size="sm"
+              onClick={() => handleSelect(providerId)}
+            >
+              {messages.searchMenu[providerId]}
+            </AppButton>
+          ))}
+        </AppBox>
+      </AppBox>
+    </AppBox>
+  );
+}
+
+function PlaceDetailActions({ place }: Pick<MapPlaceDetailPanelProps, "place">): ReactElement {
+  return (
+    <div className="PlaceDetailToolbar">
+      <PlaceSearchMenu title={place.title} />
       <AppResponsivePanel.CloseButton iconOnly />
     </div>
   );

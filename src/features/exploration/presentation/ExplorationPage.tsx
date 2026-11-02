@@ -15,6 +15,7 @@ import type { MapMarkerFeatureCollection } from "@shared/lib/maplibre/mapMarkerF
 import { createEmptyMapMarkerFeatureCollection } from "@shared/lib/maplibre/mapMarkerFeature";
 import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { useAppToast } from "@shared/ui/toast";
+import { AppBox } from "@shared/ui/box";
 import { AppButton } from "@shared/ui/button";
 import { AppLocaleSwitch } from "@shared/ui/locale-switch";
 import { useIsMobileViewport } from "@shared/lib/responsive/useIsMobileViewport";
@@ -213,20 +214,30 @@ export function ExplorationPage({
         />
         <div className="exploration-map-notice-actions">
           {renderMapNotice?.({ isCharacterMoving })}
-          {hasLinkedPlaceReference && renderLinkedPlacesPanel && (
+        </div>
+        {hasLinkedPlaceReference && renderLinkedPlacesPanel && (
+          <AppBox
+            className="exploration-linked-places-launcher"
+            display="flex"
+            hidden={isPanelOpen || isSwitching}
+            bg="bg.surfacePaper"
+            borderColor="stroke.weak"
+            borderWidth="strokeWidth.surface"
+            borderRadius="radius.5"
+            boxShadow="shadow.raised"
+          >
             <AppButton
               ref={linkedPlacesButtonRef}
-              hidden={isPanelOpen || isSwitching}
               className="exploration-linked-places-button"
-              size="sm"
               variant="secondary"
+              aria-label={messages.page.nearbyButton}
               aria-haspopup="dialog"
               onClick={() => openPanel({ type: "linked" })}
             >
-              {messages.page.nearbyButton}
+              <span className="exploration-linked-places-icon" aria-hidden="true" />
             </AppButton>
-          )}
-        </div>
+          </AppBox>
+        )}
         <ul
           className="exploration-theme-place-count-list"
           aria-label={messages.page.themeCountListLabel}

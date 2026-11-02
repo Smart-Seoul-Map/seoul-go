@@ -3,6 +3,7 @@ import type { ReactElement } from "react";
 import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { AppBox } from "@shared/ui/box";
 import { AppButton } from "@shared/ui/button";
+import { MAX_STAMP_COURSE_PLACES } from "../domain/stampCourse";
 import { useStampCourseStore } from "../application/useStampCourseStore";
 import { COURSE_MESSAGES } from "../config/courseMessages";
 import "./stamp-course-summary.css";
@@ -24,12 +25,8 @@ export function StampCourseSummary({ onOpen }: StampCourseSummaryProps): ReactEl
       borderRadius="radius.5"
       boxShadow="shadow.raised"
     >
-      <span className="StampCourseSummaryLabel">
-        <span role="status" aria-live="polite">
-          {messages.summary.count(count)}
-        </span>
-        <span aria-hidden="true"> · </span>
-        <span>{messages.summary.open}</span>
+      <span className="StampCourseSummaryLabel" role="status" aria-live="polite">
+        {messages.summary.count(count, MAX_STAMP_COURSE_PLACES)}
       </span>
       <AppButton
         className="StampCourseSummaryButton"

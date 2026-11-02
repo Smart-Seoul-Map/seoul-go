@@ -15,7 +15,7 @@ vi.mock("@shared/lib/analytics/analytics", async (importOriginal) => ({
   track: trackMock,
 }));
 
-const STEPS = ENTRY_MESSAGES_KO.numberGuide.steps;
+const KO = ENTRY_MESSAGES_KO.numberGuide;
 
 afterEach(() => {
   cleanup();
@@ -23,70 +23,34 @@ afterEach(() => {
   localeStore.setState({ locale: DEFAULT_LOCALE });
 });
 
-function goToStep(count: number): void {
-  for (let index = 0; index < count; index += 1) {
-    fireEvent.click(screen.getByRole("button", { name: "다음" }));
-  }
-}
-
 describe("EntryCollectedNumbersGuideDialog", () => {
-  test("walks through visiting, earning numbers and throwing the dart", () => {
-    const onOpenChange = vi.fn();
-    render(<EntryCollectedNumbersGuideDialog open onOpenChange={onOpenChange} />);
-
-    expect(screen.getByRole("heading", { name: STEPS[0].title })).toBeTruthy();
-    expect(screen.queryByRole("button", { name: "이전" })).toBeNull();
-
-    goToStep(1);
-    expect(screen.getByRole("heading", { name: STEPS[1].title })).toBeTruthy();
-    expect(screen.getByText(ENTRY_MESSAGES_KO.numberGuide.clueLead)).toBeTruthy();
-    expect(screen.queryByText(/슬롯/)).toBeNull();
-
-    fireEvent.click(screen.getByRole("button", { name: "이전" }));
-    expect(screen.getByRole("heading", { name: STEPS[0].title })).toBeTruthy();
-
-    goToStep(2);
-    expect(screen.getByRole("heading", { name: STEPS[2].title })).toBeTruthy();
-    fireEvent.click(screen.getByRole("button", { name: "시작하기" }));
-
-    expect(onOpenChange).toHaveBeenCalledWith(false);
-    expect(trackMock).toHaveBeenCalledWith({ name: "entry_guide_close", step: 3, completed: true });
-  });
-
-  test("does not mention slot numbers on any step", () => {
+  test("explains the grid numbers with a clue card that starts from the visited place", () => {
     render(<EntryCollectedNumbersGuideDialog open onOpenChange={vi.fn()} />);
-    const dialog = screen.getByRole("dialog", { name: ENTRY_MESSAGES_KO.numberGuide.title });
 
-    STEPS.forEach((step, index) => {
-      if (index > 0) goToStep(1);
-      expect(screen.getByRole("heading", { name: step.title })).toBeTruthy();
-      expect(dialog.textContent).not.toContain("슬롯");
-    });
+    const dialog = screen.getByRole("dialog", { name: "번호 안내" });
+    const lines = Array.from(
+      dialog.querySelectorAll(".entry-numbers-guide-line"),
+      (line) => line.textContent
+    );
+    expect(lines).toEqual([
+      "장소를 방문해 얻은 번호는",
+      "서울탐방GO에서 탐방할 위치를 찾는 단서예요!",
+    ]);
   });
 
-  test("starts again from the first step when reopened", () => {
-    const { rerender } = render(<EntryCollectedNumbersGuideDialog open onOpenChange={vi.fn()} />);
-    goToStep(2);
+  test("does not mention slot numbers", () => {
+    render(<EntryCollectedNumbersGuideDialog open onOpenChange={vi.fn()} />);
 
-    rerender(<EntryCollectedNumbersGuideDialog open={false} onOpenChange={vi.fn()} />);
-    rerender(<EntryCollectedNumbersGuideDialog open onOpenChange={vi.fn()} />);
-
-    expect(screen.getByRole("heading", { name: STEPS[0].title })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: KO.title }).textContent).not.toContain("슬롯");
   });
 
-  test("closes with the close button and records the step it was closed on", () => {
+  test("closes with the close button", () => {
     const onOpenChange = vi.fn();
     render(<EntryCollectedNumbersGuideDialog open onOpenChange={onOpenChange} />);
-    goToStep(1);
 
     fireEvent.click(screen.getByRole("button", { name: "닫기" }));
 
     expect(onOpenChange).toHaveBeenCalledWith(false);
-    expect(trackMock).toHaveBeenCalledWith({
-      name: "entry_guide_close",
-      step: 2,
-      completed: false,
-    });
   });
 
   test("closes when the backdrop is clicked", () => {
@@ -98,63 +62,52 @@ describe("EntryCollectedNumbersGuideDialog", () => {
     expect(onOpenChange).toHaveBeenCalledWith(false);
   });
 
-  test("shows the help panel link on every step only when the help panel can be opened", () => {
-    const helpLink = ENTRY_MESSAGES_KO.numberGuide.helpLink;
+  test("shows the help panel link only when the help panel can be opened", () => {
     const { rerender } = render(<EntryCollectedNumbersGuideDialog open onOpenChange={vi.fn()} />);
-    expect(screen.queryByRole("button", { name: helpLink })).toBeNull();
+    expect(screen.queryByRole("button", { name: KO.helpLink })).toBeNull();
 
     rerender(<EntryCollectedNumbersGuideDialog open onOpenChange={vi.fn()} onHelpOpen={vi.fn()} />);
-    STEPS.forEach((step, index) => {
-      if (index > 0) goToStep(1);
-      expect(screen.getByRole("heading", { name: step.title })).toBeTruthy();
-      expect(screen.getByRole("button", { name: helpLink })).toBeTruthy();
-    });
+
+    expect(screen.getByRole("button", { name: KO.helpLink })).toBeTruthy();
   });
 
-  test("closes the guide, records the step, then opens the help panel from the link", () => {
+  test("closes the guide, then opens the help panel from the link without recording a guide close", () => {
     const onOpenChange = vi.fn();
     const onHelpOpen = vi.fn();
     render(
       <EntryCollectedNumbersGuideDialog open onOpenChange={onOpenChange} onHelpOpen={onHelpOpen} />
     );
-    goToStep(1);
 
-    fireEvent.click(screen.getByRole("button", { name: ENTRY_MESSAGES_KO.numberGuide.helpLink }));
+    fireEvent.click(screen.getByRole("button", { name: KO.helpLink }));
 
     expect(onOpenChange).toHaveBeenCalledExactlyOnceWith(false);
     expect(onHelpOpen).toHaveBeenCalledOnce();
     expect(onOpenChange.mock.invocationCallOrder[0]).toBeLessThan(
       onHelpOpen.mock.invocationCallOrder[0]
     );
-    expect(trackMock).toHaveBeenCalledExactlyOnceWith({
-      name: "entry_guide_close",
-      step: 2,
-      completed: false,
-    });
+    // entry_guide_close는 첫 진입 가이드(오버레이)만 남긴다.
+    expect(trackMock).not.toHaveBeenCalled();
   });
 
   test("opens the national point number page in a new tab without sharing the opener", () => {
     render(<EntryCollectedNumbersGuideDialog open onOpenChange={vi.fn()} />);
-    goToStep(1);
 
-    const link = screen.getByRole("link", {
-      name: ENTRY_MESSAGES_KO.numberGuide.nationalPointLinkLabel,
-    });
+    const link = screen.getByRole("link", { name: KO.nationalPointLinkLabel });
     expect(link.getAttribute("href")).toBe(ENTRY_NATIONAL_POINT_LINK.href);
     expect(link.getAttribute("target")).toBe("_blank");
     expect(link.getAttribute("rel")).toBe("noopener noreferrer");
   });
 
-  test("keeps the current step and shows it in English when the language changes", () => {
+  test("shows the open guide in English when the language changes", () => {
     const EN = ENTRY_MESSAGES_EN.numberGuide;
-    render(<EntryCollectedNumbersGuideDialog open onOpenChange={vi.fn()} />);
-    goToStep(1);
+    render(<EntryCollectedNumbersGuideDialog open onOpenChange={vi.fn()} onHelpOpen={vi.fn()} />);
 
     act(() => localeStore.setState({ locale: "en" }));
 
     expect(screen.getByRole("dialog", { name: EN.title })).toBeTruthy();
-    expect(screen.getByRole("heading", { name: EN.steps[1].title })).toBeTruthy();
-    expect(screen.getByRole("button", { name: EN.previous })).toBeTruthy();
+    expect(screen.getByText(EN.clueLead)).toBeTruthy();
+    expect(screen.getByRole("button", { name: EN.close })).toBeTruthy();
+    expect(screen.getByRole("button", { name: EN.helpLink })).toBeTruthy();
     expect(screen.getByRole("link", { name: EN.nationalPointLinkLabel }).getAttribute("href")).toBe(
       ENTRY_NATIONAL_POINT_LINK.href
     );

@@ -59,7 +59,7 @@ test.describe("first entry", () => {
   // Start without the "guide seen" record that playwright.config.ts gives the other specs.
   test.use({ storageState: { cookies: [], origins: [] } });
 
-  test("opens the three-step number guide once and keeps it closed after reloading", async ({
+  test("opens the three-step first-entry guide once and keeps it closed after reloading", async ({
     page,
   }) => {
     test.setTimeout(150_000);
@@ -68,16 +68,22 @@ test.describe("first entry", () => {
     await page.goto("/", { waitUntil: "domcontentloaded" });
     await startIntro(page);
 
-    const guide = numberGuide(page);
-    const { steps } = MESSAGES.numberGuide;
+    const guide = firstEntryGuide(page);
+    const { next, confirm, pointerAction, stepText } = MESSAGES.firstEntryGuide;
+    // Desktop Chrome has a mouse, so the first title says 클릭.
+    const titles = [
+      stepText.moveTitle.replace("{pointerAction}", pointerAction.mouse),
+      stepText.numberTitle,
+      stepText.dartTitle,
+    ];
     await expect(guide).toBeVisible({ timeout: 20_000 });
-    await expect(guide.getByRole("list", { name: "안내 단계" }).getByRole("listitem")).toHaveCount(
-      steps.length
-    );
-    for (const [index, step] of steps.entries()) {
-      await expect(guide.getByRole("heading", { name: step.title, exact: true })).toBeVisible();
-      const action =
-        index < steps.length - 1 ? MESSAGES.numberGuide.next : MESSAGES.numberGuide.finish;
+    await expect(numberGuide(page)).toHaveCount(0);
+    for (const [index, title] of titles.entries()) {
+      // The accessible name joins the two title lines with a space.
+      await expect(
+        guide.getByRole("heading", { name: title.replace(/\n/g, " "), exact: true })
+      ).toBeVisible();
+      const action = index < titles.length - 1 ? next : confirm;
       await guide.getByRole("button", { name: action, exact: true }).click();
     }
     await expect(guide).toHaveCount(0);
@@ -102,10 +108,7 @@ test("reopens the number guide from the ! button in my numbers", async ({ page }
     await page.getByRole("button", { name: "번호 안내", exact: true }).click();
     await expect(numberGuide(page)).toBeVisible();
     await expect(
-      numberGuide(page).getByRole("heading", {
-        name: MESSAGES.numberGuide.steps[0].title,
-        exact: true,
-      })
+      numberGuide(page).getByText(MESSAGES.numberGuide.clueLead, { exact: true })
     ).toBeVisible();
     await numberGuide(page).getByRole("button", { name: "닫기", exact: true }).click();
     await expect(numberGuide(page)).toHaveCount(0);
@@ -188,6 +191,11 @@ function scene(page: Page) {
 
 function numberGuide(page: Page) {
   return page.getByRole("dialog", { name: MESSAGES.numberGuide.title, exact: true });
+}
+
+// The overlay is named by its current step title, so it is found by its class.
+function firstEntryGuide(page: Page) {
+  return page.locator('.entry-guide-overlay[role="dialog"]');
 }
 
 function numberPanelTrigger(page: Page) {

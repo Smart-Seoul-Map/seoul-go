@@ -1,6 +1,7 @@
 import { useId, useLayoutEffect, useRef, useState } from "react";
 import type { KeyboardEvent, ReactElement, SyntheticEvent } from "react";
 
+import { track } from "@shared/lib/analytics/analytics";
 import { useLocalizedMessages } from "@shared/lib/i18n/localizedMessages";
 import { AppBadge } from "@shared/ui/badge";
 import { AppBox } from "@shared/ui/box";
@@ -20,8 +21,6 @@ type EntryCollectedNumbersPanelProps = {
   rows: readonly EntryNumberRewardRow[];
   isCharacterMoving?: boolean;
   isDartViewActive?: boolean;
-  isGuideOpen?: boolean;
-  onGuideOpenChange?: (open: boolean) => void;
   onHelpOpen?: () => void;
 };
 
@@ -31,12 +30,11 @@ export function EntryCollectedNumbersPanel({
   rows,
   isCharacterMoving = false,
   isDartViewActive = false,
-  isGuideOpen = false,
-  onGuideOpenChange,
   onHelpOpen,
 }: EntryCollectedNumbersPanelProps): ReactElement {
   const messages = useLocalizedMessages(ENTRY_MESSAGES).numbersPanel;
   const [openState, setOpenState] = useState<OpenState>("closed");
+  const [isGuideOpen, setIsGuideOpen] = useState(false);
   const [seenCount, setSeenCount] = useState(rows.length);
   const [wasCharacterMoving, setWasCharacterMoving] = useState(isCharacterMoving);
   const [wasDartViewActive, setWasDartViewActive] = useState(isDartViewActive);
@@ -62,6 +60,10 @@ export function EntryCollectedNumbersPanel({
   }
 
   const setIsOpen = (open: boolean): void => setOpenState(open ? "open" : "closed");
+  const handleGuideButtonClick = (): void => {
+    track({ name: "entry_guide_open", source: "number_button" });
+    setIsGuideOpen(true);
+  };
 
   useLayoutEffect(() => {
     const trigger = triggerRef.current;
@@ -147,7 +149,7 @@ export function EntryCollectedNumbersPanel({
               className="entry-collected-numbers-guide-button"
               aria-label={messages.guideButton}
               aria-haspopup="dialog"
-              onClick={() => onGuideOpenChange?.(true)}
+              onClick={handleGuideButtonClick}
             >
               !
             </button>
@@ -209,7 +211,7 @@ export function EntryCollectedNumbersPanel({
       </AppBox>
       <EntryCollectedNumbersGuideDialog
         open={isGuideOpen}
-        onOpenChange={(open) => onGuideOpenChange?.(open)}
+        onOpenChange={setIsGuideOpen}
         onHelpOpen={onHelpOpen}
       />
     </>

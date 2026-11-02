@@ -25,6 +25,7 @@ import { EntryExplorationDartHitBadge } from "./EntryExplorationDartHitBadge";
 import { EntryExplorationDartRouletteBoard } from "./EntryExplorationDartRouletteBoard";
 import { EntryExplorationSceneButton } from "./EntryExplorationSceneButton";
 import { EntryCollectedNumbersPanel } from "./EntryCollectedNumbersPanel";
+import { EntryGuideOverlay } from "./EntryGuideOverlay";
 import { useEntryNumberRewardStore } from "../application/useEntryNumberRewardStore";
 import {
   getEntryDartNumbers,
@@ -74,7 +75,7 @@ export function EntryExplorationPage({
   const visitPlace = useEntryNumberRewardStore((state) => state.visitPlace);
   const [pendingPlaceIds, setPendingPlaceIds] = useState<ReadonlySet<string>>(() => new Set());
   const [isCharacterMoving, setIsCharacterMoving] = useState(false);
-  const [isNumberGuideOpen, setIsNumberGuideOpen] = useState(false);
+  const [isEntryGuideOpen, setIsEntryGuideOpen] = useState(false);
   const [hasDartBlocked, setHasDartBlocked] = useState(false);
   const {
     hasStarted,
@@ -103,22 +104,19 @@ export function EntryExplorationPage({
     requestDartView,
     rouletteMapRectStore,
   } = useEntryExplorationDartShot();
-  // 번호 안내가 열려 있는 동안에는 해치 대사를 숨겨, 안내를 닫은 뒤에 보이게 한다.
+  // 첫 진입 가이드가 열려 있는 동안에는 해치 대사를 숨겨, 가이드를 닫은 뒤에 보이게 한다.
   const characterSpeech = useEntryCharacterSpeech({
     hasStarted,
     isDartActive: dartShot.isGuideVisible,
-    isPaused: isNumberGuideOpen,
+    isPaused: isEntryGuideOpen,
   });
-  const openNumberGuide = (source: "first_entry" | "number_button"): void => {
-    track({ name: "entry_guide_open", source });
-    setIsNumberGuideOpen(true);
-  };
-  // 처음 들어온 사람에게만 번호 안내를 자동으로 연다. 다시 보려면 내 번호의 "!"를 누른다.
+  // 처음 들어온 사람에게만 첫 진입 가이드를 연다. 번호 안내는 내 번호의 "!"로 따로 연다.
   const handleEntryIntroStart = (): void => {
     handleIntroStart();
     if (hasSeenEntryGuide()) return;
     markEntryGuideSeen();
-    openNumberGuide("first_entry");
+    track({ name: "entry_guide_open", source: "first_entry" });
+    setIsEntryGuideOpen(true);
   };
   const { placeVisits, panelProps, dismissOpenPanel } = useEntryExplorationPlacePanel(
     places ?? EMPTY_ENTRY_PLACES,
@@ -259,10 +257,6 @@ export function EntryExplorationPage({
           rows={getEntryNumberRewardRows(visibleRewards)}
           isCharacterMoving={isCharacterMoving}
           isDartViewActive={dartShot.isGuideVisible}
-          isGuideOpen={isNumberGuideOpen}
-          onGuideOpenChange={(open) =>
-            open ? openNumberGuide("number_button") : setIsNumberGuideOpen(false)
-          }
           onHelpOpen={isHelpEntryVisible ? onHelpOpen : undefined}
         />
       )}
@@ -296,6 +290,7 @@ export function EntryExplorationPage({
           <AppSpeechBubble speaker={messages.speech.speaker} message={characterSpeech.message} />,
           characterSpeech.anchor.element
         )}
+      <EntryGuideOverlay open={isEntryGuideOpen} onOpenChange={setIsEntryGuideOpen} />
     </main>
   );
 }

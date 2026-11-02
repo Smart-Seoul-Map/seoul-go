@@ -4,6 +4,7 @@ import { APP_MESSAGES_EN } from "../../src/app/i18n/appMessages.en";
 import { APP_MESSAGES_KO } from "../../src/app/i18n/appMessages.ko";
 import { COURSE_MESSAGES_EN } from "../../src/features/course/config/courseMessages.en";
 import { COURSE_MESSAGES_KO } from "../../src/features/course/config/courseMessages.ko";
+import { MAX_STAMP_COURSE_PLACES } from "../../src/features/course/domain/stampCourse";
 import { ENTRY_MESSAGES_EN } from "../../src/features/entry-exploration/config/entryMessages.en";
 import { ENTRY_MESSAGES_KO } from "../../src/features/entry-exploration/config/entryMessages.ko";
 import { EXPLORATION_MESSAGES_EN } from "../../src/features/exploration/config/explorationMessages.en";
@@ -210,7 +211,10 @@ test.describe("language switch", () => {
     await page.setViewportSize(DESKTOP);
     await page.goto(`/exploration/districts/${DISTRICT_ID}`, { waitUntil: "domcontentloaded" });
     await expect(
-      page.getByText(COURSE_MESSAGES_KO.summary.count(COURSE_PLACES.length), { exact: true })
+      page.getByText(
+        COURSE_MESSAGES_KO.summary.count(COURSE_PLACES.length, MAX_STAMP_COURSE_PLACES),
+        { exact: true }
+      )
     ).toBeVisible({ timeout: 20_000 });
     await expect(
       page.getByLabel(EXPLORATION_MESSAGES_KO.districtBadge(DISTRICT.ko), { exact: true })
@@ -225,7 +229,10 @@ test.describe("language switch", () => {
 
     await expect(page.locator("html")).toHaveAttribute("lang", "en");
     await expect(
-      page.getByText(COURSE_MESSAGES_EN.summary.count(COURSE_PLACES.length), { exact: true })
+      page.getByText(
+        COURSE_MESSAGES_EN.summary.count(COURSE_PLACES.length, MAX_STAMP_COURSE_PLACES),
+        { exact: true }
+      )
     ).toBeVisible();
     await expect(
       page.getByLabel(EXPLORATION_MESSAGES_EN.districtBadge(DISTRICT.en), { exact: true })
@@ -278,9 +285,12 @@ test.describe("English text fits", () => {
       await mockDistrictExploration(page);
       await page.goto(`/exploration/districts/${DISTRICT_ID}`, { waitUntil: "domcontentloaded" });
       const summary = page.locator(".StampCourseSummary").first();
-      await expect(summary).toContainText(COURSE_MESSAGES_EN.summary.count(COURSE_PLACES.length), {
-        timeout: 20_000,
-      });
+      await expect(summary).toContainText(
+        COURSE_MESSAGES_EN.summary.count(COURSE_PLACES.length, MAX_STAMP_COURSE_PLACES),
+        {
+          timeout: 20_000,
+        }
+      );
       await expectNoHorizontalOverflow(summary);
     });
   }

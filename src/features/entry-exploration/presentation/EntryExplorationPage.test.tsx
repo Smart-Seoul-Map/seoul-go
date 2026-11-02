@@ -411,24 +411,38 @@ describe("EntryExplorationPage", () => {
     document.documentElement.removeAttribute("lang");
   });
 
-  test("opens the number guide automatically only on the first entry", () => {
+  test("opens the first entry guide only on the first entry and closes it after its three steps", () => {
+    const guideName = /장소를 확인해 보세요/;
+    const numberStepName = /번호를 두 개 받아요/;
+    const dartStepName = /자치구를 추첨해 보세요/;
     localStorage.removeItem(ENTRY_GUIDE_SEEN_STORAGE_KEY);
     renderEntryExplorationPage();
-    expect(screen.queryByRole("dialog", { name: "번호 안내" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: guideName })).toBeNull();
 
     startExploration();
 
-    expect(screen.getByRole("dialog", { name: "번호 안내" })).toBeTruthy();
+    expect(screen.getByRole("dialog", { name: guideName })).toBeTruthy();
+    expect(screen.queryByRole("dialog", { name: "번호 안내" })).toBeNull();
     expect(localStorage.getItem(ENTRY_GUIDE_SEEN_STORAGE_KEY)).toBe("1");
     expect(trackMock).toHaveBeenCalledWith({ name: "entry_guide_open", source: "first_entry" });
 
-    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
-    expect(screen.queryByRole("dialog", { name: "번호 안내" })).toBeNull();
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+    expect(screen.queryByRole("dialog", { name: guideName })).toBeNull();
+    expect(screen.getByRole("dialog", { name: numberStepName })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "다음" }));
+    expect(screen.queryByRole("dialog", { name: numberStepName })).toBeNull();
+    expect(screen.getByRole("dialog", { name: dartStepName })).toBeTruthy();
+
+    fireEvent.click(screen.getByRole("button", { name: "확인" }));
+    expect(screen.queryByRole("dialog", { name: dartStepName })).toBeNull();
+    // 열기 전 포커스가 없었고 내 번호 패널이 접혀 "!"도 없으니 내 번호 버튼으로 돌아간다.
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^내 번호 열기/ }));
     cleanup();
 
     renderEntryExplorationPage();
     startExploration();
-    expect(screen.queryByRole("dialog", { name: "번호 안내" })).toBeNull();
+    expect(screen.queryByRole("dialog", { name: guideName })).toBeNull();
   });
 
   test("Haechi explains the first numbers once and not again for later rewards", () => {
@@ -452,21 +466,29 @@ describe("EntryExplorationPage", () => {
   });
 
   test("keeps Haechi's intro line hidden while the first-entry guide is open", () => {
+    const { next, confirm, pointerAction, stepText } = ENTRY_MESSAGES_KO.firstEntryGuide;
     localStorage.removeItem(ENTRY_GUIDE_SEEN_STORAGE_KEY);
     renderEntryExplorationPage();
     startExploration();
     act(() => characterMovingChange?.(false));
 
-    expect(screen.getByRole("dialog", { name: "번호 안내" })).toBeTruthy();
+    expect(
+      screen.getByRole("dialog", {
+        name: stepText.moveTitle.replace("{pointerAction}", pointerAction.mouse),
+      })
+    ).toBeTruthy();
     expect(getSpeechText()).toBe("");
 
-    fireEvent.click(screen.getByRole("button", { name: "닫기" }));
+    fireEvent.click(screen.getByRole("button", { name: next }));
+    fireEvent.click(screen.getByRole("button", { name: next }));
+    expect(getSpeechText()).toBe("");
+    fireEvent.click(screen.getByRole("button", { name: confirm }));
 
-    expect(screen.queryByRole("dialog", { name: "번호 안내" })).toBeNull();
+    expect(screen.queryByRole("dialog")).toBeNull();
     expect(getSpeechText()).toContain(ENTRY_MESSAGES_KO.speech.intro);
   });
 
-  test("reopens the number guide from the ! button and pauses Haechi's line until it closes", () => {
+  test("opens the number guide from the ! button and records only its opening", () => {
     const firstNumberLine = ENTRY_MESSAGES_KO.speech.firstNumber([54, 49]);
     renderEntryExplorationPage();
     startExploration();
@@ -485,16 +507,12 @@ describe("EntryExplorationPage", () => {
       name: "entry_guide_open",
       source: "number_button",
     });
-    expect(getSpeechText()).toBe("");
 
     fireEvent.click(screen.getByRole("button", { name: "닫기" }));
 
     expect(screen.queryByRole("dialog", { name: "번호 안내" })).toBeNull();
-    expect(trackMock).toHaveBeenLastCalledWith({
-      name: "entry_guide_close",
-      step: 1,
-      completed: false,
-    });
+    // entry_guide_close는 첫 진입 가이드(오버레이)만 남긴다.
+    expect(trackMock).toHaveBeenCalledOnce();
     expect(getSpeechText()).toContain(firstNumberLine);
   });
 

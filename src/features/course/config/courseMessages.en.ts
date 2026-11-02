@@ -11,8 +11,8 @@ export const COURSE_MESSAGES_EN = {
     remove: (name: string): string => `Remove ${name}`,
   },
   panel: {
-    title: "Your course",
-    countLabel: "Places in course",
+    title: "Stamps",
+    countLabel: "Stamp count",
     kakao: "Kakao walking directions",
     naver: "Naver walking directions",
     saveImage: "Save image",
@@ -23,7 +23,7 @@ export const COURSE_MESSAGES_EN = {
     bodyLabel: "Places in your course",
   },
   summary: {
-    count: (count: number): string => `${count} in course`,
+    count: (count: number, max: number): string => `Stamps ${count}/${max}`,
     open: "View course",
   },
   toast: {
