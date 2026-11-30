@@ -1,6 +1,8 @@
 import * as THREE from "three";
 import { CSS2DObject } from "three/examples/jsm/renderers/CSS2DRenderer.js";
 
+import { assetUrl } from "@shared/lib/asset/assetUrl";
+
 import { ENTRY_EDITION_MODELS } from "../config/entryEditionModels";
 import type { EntryIntroLayout } from "../config/entryIntroLayout";
 import type { EntryEditionPlace } from "../domain/entryEditionPlace";
@@ -41,10 +43,10 @@ export function createEntryEditionScenery(
       image.alt = "";
       image.decoding = "async";
       image.referrerPolicy = "no-referrer";
-      image.src = place.imageUrl || "/images/seoul-characters/hachi.png";
+      image.src = place.imageUrl || assetUrl("images/seoul-characters/hachi.png");
       image.onerror = () => {
         image.onerror = null;
-        image.src = "/images/seoul-characters/hachi.png";
+        image.src = assetUrl("images/seoul-characters/hachi.png");
       };
       button.append(image);
       const label = new CSS2DObject(button);

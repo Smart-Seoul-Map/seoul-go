@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import react from "@vitejs/plugin-react";
+import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 
 const fromRoot = (path) => resolve(fileURLToPath(new URL(".", import.meta.url)), path);
@@ -57,9 +58,11 @@ const smartSeoulPlaceImageProxy = () => ({
   },
 });
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
+  const { VITE_BASE_PATH } = loadEnv(mode, fromRoot("."), "VITE_");
+
   return {
-    base: "/",
+    base: VITE_BASE_PATH || "/",
     envPrefix: ["VITE_", "CF_PAGES_"],
     plugins: [react(), smartSeoulPlaceImageProxy()],
     resolve: {

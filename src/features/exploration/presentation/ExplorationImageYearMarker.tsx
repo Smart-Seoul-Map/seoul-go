@@ -2,6 +2,7 @@ import { useEffect, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 import maplibregl from "maplibre-gl";
 
+import { assetUrl } from "@shared/lib/asset/assetUrl";
 import type { MapMarkerFeature } from "@shared/lib/maplibre/mapMarkerFeature";
 import { AppBadge } from "@shared/ui/badge";
 import { getSelectionYearBadgeTone } from "@shared/constants/selectionYearBadge";
@@ -49,7 +50,11 @@ export function ExplorationImageYearMarker({
     >
       <img
         className="ExplorationImageYearMarkerImage"
-        src={imageUrl && failedSrc !== imageUrl ? imageUrl : "/images/seoul-characters/hachi.png"}
+        src={
+          imageUrl && failedSrc !== imageUrl
+            ? imageUrl
+            : assetUrl("images/seoul-characters/hachi.png")
+        }
         alt=""
         draggable={false}
         onError={() => setFailedSrc(imageUrl)}

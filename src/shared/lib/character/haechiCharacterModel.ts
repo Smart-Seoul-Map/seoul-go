@@ -1,11 +1,13 @@
+import { assetUrl } from "@shared/lib/asset/assetUrl";
+
 export const HAECHI_CHARACTER_NAME = "해치";
 
 export const HAECHI_CHARACTER_MODEL_MANIFEST = {
-  mesh: "/models/haechi_v1.glb",
+  mesh: assetUrl("models/haechi_v1.glb"),
   animations: {
-    idlePrimary: "/models/haechi_idle_01_v1.glb",
-    idleSecondary: "/models/haechi_idle_02_v1.glb",
-    walk: "/models/haechi_walk_v1.glb",
+    idlePrimary: assetUrl("models/haechi_idle_01_v1.glb"),
+    idleSecondary: assetUrl("models/haechi_idle_02_v1.glb"),
+    walk: assetUrl("models/haechi_walk_v1.glb"),
   },
 } as const;
 

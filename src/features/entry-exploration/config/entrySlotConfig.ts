@@ -1,5 +1,7 @@
+import { assetUrl } from "@shared/lib/asset/assetUrl";
+
 export const ENTRY_SLOT_CONFIG = {
-  modelUrl: "/models/slot_v1.glb",
+  modelUrl: assetUrl("models/slot_v1.glb"),
   height: 3.6,
   rotationY: -Math.PI / 4,
   approachOffset: 2.2,
