@@ -1,3 +1,6 @@
+@import "@fontsource/nanum-gothic/400.css";
+@import "@fontsource/nanum-gothic/700.css";
+
 :root {
   /* Typography - Font Families*/
   --sg-font-family-base:
