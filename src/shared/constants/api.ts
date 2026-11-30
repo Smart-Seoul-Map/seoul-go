@@ -8,8 +8,10 @@ export const API_PROXY_PATH = {
   SMART_SEOUL_PLACE_IMAGE: "/api/place-image",
 } as const;
 
+const DEFAULT_SMART_SEOUL_TMS_MAP_ID = "dawul_kor_normal_3857_20260825";
+
 export const SMART_SEOUL_TMS_MAP_IDS = {
-  KOREAN: "dawul_kor_normal_3857_20260526",
+  KOREAN: import.meta.env.VITE_SMART_SEOUL_TMS_MAP_ID || DEFAULT_SMART_SEOUL_TMS_MAP_ID,
 } as const;
 
 export const END_POINTS = {
