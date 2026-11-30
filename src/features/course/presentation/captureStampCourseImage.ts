@@ -1,6 +1,15 @@
 import { toBlob } from "html-to-image";
 
-import { getStampCourseImageDataUrl } from "../data/getStampCourseImage";
+import { assetUrl } from "@shared/lib/asset/assetUrl";
+
+import {
+  PLACE_IMAGE_PROXY_ENABLED,
+  STAMP_COURSE_IMAGE_FALLBACK_PATH,
+} from "../config/stampCourseImageConfig";
+import {
+  getStampCourseImageDataUrl,
+  getStampCourseImageDataUrlDirectly,
+} from "../data/getStampCourseImage";
 
 const STAMP_COURSE_IMAGE_PIXEL_RATIO = 2;
 
@@ -21,9 +30,45 @@ function cloneStampCourse(source: HTMLElement): HTMLElement {
   return clone;
 }
 
+type EmbeddedStampPhoto = {
+  src: string;
+  isFallback: boolean;
+};
+
+type StampPhotoHostCount = {
+  embedded: number;
+  fallback: number;
+};
+
+// Proxy mode keeps the original behavior: one failed photo fails the whole capture.
+// Proxy-off mode (static deploy) fetches directly and swaps any failed photo for the fallback image.
+function requestStampPhoto(imageUrl: string): Promise<EmbeddedStampPhoto> {
+  if (PLACE_IMAGE_PROXY_ENABLED) {
+    return getStampCourseImageDataUrl(imageUrl).then((src) => ({ src, isFallback: false }));
+  }
+
+  return getStampCourseImageDataUrlDirectly(imageUrl).then(
+    (src) => ({ src, isFallback: false }),
+    () => ({ src: assetUrl(STAMP_COURSE_IMAGE_FALLBACK_PATH), isFallback: true })
+  );
+}
+
+function reportStampPhotoFallbacks(countByHost: Map<string, StampPhotoHostCount>): void {
+  const hasFallback = Array.from(countByHost.values()).some(({ fallback }) => fallback > 0);
+  if (!hasFallback) {
+    return;
+  }
+
+  console.info(
+    "Stamp course photos replaced with fallback image:",
+    Object.fromEntries(countByHost)
+  );
+}
+
 async function embedExternalStampPhotos(clone: HTMLElement): Promise<void> {
   const images = Array.from(clone.querySelectorAll("img"));
-  const requests = new Map<string, Promise<string>>();
+  const requests = new Map<string, Promise<EmbeddedStampPhoto>>();
+  const countByHost = new Map<string, StampPhotoHostCount>();
 
   await Promise.all(
     images.map(async (image) => {
@@ -33,15 +78,36 @@ async function embedExternalStampPhotos(clone: HTMLElement): Promise<void> {
       }
       let request = requests.get(url.href);
       if (!request) {
-        request = getStampCourseImageDataUrl(url.href);
+        request = requestStampPhoto(url.href);
         requests.set(url.href, request);
       }
       image.removeAttribute("crossorigin");
       image.removeAttribute("srcset");
-      image.src = await request;
-      await image.decode();
+      const photo = await request;
+      let isFallback = photo.isFallback;
+      image.src = photo.src;
+      try {
+        await image.decode();
+      } catch (error) {
+        // Proxy mode keeps rejecting; proxy-off mode swaps an undecodable photo for the fallback once.
+        if (PLACE_IMAGE_PROXY_ENABLED || isFallback) {
+          throw error;
+        }
+        isFallback = true;
+        image.src = assetUrl(STAMP_COURSE_IMAGE_FALLBACK_PATH);
+        await image.decode();
+      }
+      const hostCount = countByHost.get(url.host) ?? { embedded: 0, fallback: 0 };
+      if (isFallback) {
+        hostCount.fallback += 1;
+      } else {
+        hostCount.embedded += 1;
+      }
+      countByHost.set(url.host, hostCount);
     })
   );
+
+  reportStampPhotoFallbacks(countByHost);
 }
 
 export async function captureStampCourseImage(source: HTMLElement): Promise<Blob | null> {
