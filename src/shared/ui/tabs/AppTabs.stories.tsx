@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AppBadge } from "../badge";
 import { AppButton } from "../button";
 import { AppTabs, AppTabsRoot, type AppTabsRootProps } from ".";
+import hachiImage from "../../../assets/characters/hachi.png";
 
 const meta = {
   title: "Shared/UI/AppTabs",
@@ -50,19 +51,19 @@ const places = [
     id: "place-a",
     year: "2025",
     name: "해방촌 신흥시장",
-    image: "/images/seoul-characters/hachi.png",
+    image: hachiImage,
   },
   {
     id: "place-b",
     year: "2026",
     name: "리움미술관",
-    image: "/images/seoul-characters/hachi.png",
+    image: hachiImage,
   },
   {
     id: "place-c",
     year: "2026",
     name: "서대문형무소 역사관",
-    image: "/images/seoul-characters/hachi.png",
+    image: hachiImage,
   },
 ];
 

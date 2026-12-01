@@ -2,7 +2,6 @@ import { useState, type ReactElement } from "react";
 
 import { getSelectionYearBadgeTone } from "@shared/constants/selectionYearBadge";
 import { track } from "@shared/lib/analytics/analytics";
-import { assetUrl } from "@shared/lib/asset/assetUrl";
 import { AppBadge } from "@shared/ui/badge";
 import { AppButton } from "@shared/ui/button";
 import { AppTabs } from "@shared/ui/tabs";
@@ -13,6 +12,7 @@ import {
   type PanelSnapPoint,
 } from "@shared/ui/responsive-panel";
 import { AppCaption, AppHeading, AppText } from "@shared/ui/typography";
+import hachiImage from "../../../assets/characters/hachi.png";
 import type { LinkedPlaceReference } from "../domain/linkedPlaceReference";
 import type { ExplorationPanelLifecycleProps } from "./ExplorationPage";
 import "./linked-places.css";
@@ -38,11 +38,7 @@ function ReferenceImage({ imageUrl }: { imageUrl?: string }): ReactElement {
       width={64}
       height={64}
       draggable={false}
-      src={
-        imageUrl && imageUrl !== failedSrc
-          ? imageUrl
-          : assetUrl("images/seoul-characters/hachi.png")
-      }
+      src={imageUrl && imageUrl !== failedSrc ? imageUrl : hachiImage}
       onError={() => setFailedSrc(imageUrl)}
     />
   );

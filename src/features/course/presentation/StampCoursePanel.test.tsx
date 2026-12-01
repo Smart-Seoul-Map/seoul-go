@@ -12,6 +12,7 @@ import { afterEach, beforeEach, expect, test, vi } from "vitest";
 
 import { AppToastProvider } from "@shared/ui/toast";
 
+import hachiImage from "../../../assets/characters/hachi.png";
 import { stampCourseStore } from "../application/useStampCourseStore";
 import { createStampCourseStore } from "../application/stampCourseStore";
 import { StampCoursePanel } from "./StampCoursePanel";
@@ -179,7 +180,7 @@ test("저장된 장소 이미지는 복원 후 일반 모드와 편집 모드에
   fireEvent.click(screen.getByRole("button", { name: "편집" }));
   expect(image()).toHaveAttribute("src", "https://example.com/place.jpg");
   fireEvent.error(image()!);
-  expect(image()).toHaveAttribute("src", "/images/seoul-characters/hachi.png");
+  expect(image()).toHaveAttribute("src", hachiImage);
   expect(screen.getByRole("button", { name: "저장된 장소 1 순서 변경" })).not.toHaveTextContent(
     "GO"
   );

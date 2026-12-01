@@ -2,10 +2,10 @@ import { useEffect, useState, type ReactElement } from "react";
 import { createPortal } from "react-dom";
 import maplibregl from "maplibre-gl";
 
-import { assetUrl } from "@shared/lib/asset/assetUrl";
 import type { MapMarkerFeature } from "@shared/lib/maplibre/mapMarkerFeature";
 import { AppBadge } from "@shared/ui/badge";
 import { getSelectionYearBadgeTone } from "@shared/constants/selectionYearBadge";
+import hachiImage from "../../../assets/characters/hachi.png";
 import type { Coordinates } from "../domain/explorationGeo";
 import "./ExplorationImageYearMarker.css";
 
@@ -50,11 +50,7 @@ export function ExplorationImageYearMarker({
     >
       <img
         className="ExplorationImageYearMarkerImage"
-        src={
-          imageUrl && failedSrc !== imageUrl
-            ? imageUrl
-            : assetUrl("images/seoul-characters/hachi.png")
-        }
+        src={imageUrl && failedSrc !== imageUrl ? imageUrl : hachiImage}
         alt=""
         draggable={false}
         onError={() => setFailedSrc(imageUrl)}

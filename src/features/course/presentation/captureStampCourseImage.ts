@@ -1,10 +1,8 @@
 import { toBlob } from "html-to-image";
 
-import { assetUrl } from "@shared/lib/asset/assetUrl";
-
 import {
   PLACE_IMAGE_PROXY_ENABLED,
-  STAMP_COURSE_IMAGE_FALLBACK_PATH,
+  STAMP_COURSE_IMAGE_FALLBACK_URL,
 } from "../config/stampCourseImageConfig";
 import {
   getStampCourseImageDataUrl,
@@ -49,7 +47,7 @@ function requestStampPhoto(imageUrl: string): Promise<EmbeddedStampPhoto> {
 
   return getStampCourseImageDataUrlDirectly(imageUrl).then(
     (src) => ({ src, isFallback: false }),
-    () => ({ src: assetUrl(STAMP_COURSE_IMAGE_FALLBACK_PATH), isFallback: true })
+    () => ({ src: STAMP_COURSE_IMAGE_FALLBACK_URL, isFallback: true })
   );
 }
 
@@ -94,7 +92,7 @@ async function embedExternalStampPhotos(clone: HTMLElement): Promise<void> {
           throw error;
         }
         isFallback = true;
-        image.src = assetUrl(STAMP_COURSE_IMAGE_FALLBACK_PATH);
+        image.src = STAMP_COURSE_IMAGE_FALLBACK_URL;
         await image.decode();
       }
       const hostCount = countByHost.get(url.host) ?? { embedded: 0, fallback: 0 };

@@ -7,13 +7,14 @@ import {
   type LinkedNearbyPlace,
 } from "./LinkedPlacesPanel";
 import type { LinkedPlaceReference } from "../domain/linkedPlaceReference";
+import hachiImage from "../../../assets/characters/hachi.png";
 
 const references: LinkedPlaceReference[] = [
   {
     id: "edition-2025",
     name: "해방촌 신흥시장",
     selectionYear: 2025,
-    imageUrl: "/images/seoul-characters/hachi.png",
+    imageUrl: hachiImage,
     position: { lat: 37.545, lng: 126.985 },
     addedAt: "2026-01-01",
   },
@@ -21,7 +22,7 @@ const references: LinkedPlaceReference[] = [
     id: "edition-2026",
     name: "리움미술관",
     selectionYear: 2026,
-    imageUrl: "/images/seoul-characters/hachi.png",
+    imageUrl: hachiImage,
     position: { lat: 37.538, lng: 126.999 },
     addedAt: "2026-01-02",
   },
