@@ -23,8 +23,6 @@ export function createPlacesFeatureCollection(
     type: "FeatureCollection",
     features: places.map<MapMarkerFeature>((place) => {
       const theme = getSmartSeoulPlaceTheme(place.themeId);
-      const closedMarkerImage = theme?.closedBoxImage ?? "black_closed_box";
-      const openMarkerImage = theme?.openBoxImage ?? "black_open_box";
       const markerModelUrl = getPlaceMarkerModelUrl(theme);
       const markerModelYawDegrees = getPlaceMarkerModelYawDegrees(theme);
 
@@ -44,9 +42,6 @@ export function createPlacesFeatureCollection(
           themeId: place.themeId,
           themeName: place.themeName,
           markerColor: theme?.markerColor ?? "#17201a",
-          closedMarkerImage,
-          markerImage: closedMarkerImage,
-          openMarkerImage,
           ...(markerModelUrl ? { markerModelUrl } : {}),
           ...(markerModelYawDegrees === undefined ? {} : { markerModelYawDegrees }),
         },

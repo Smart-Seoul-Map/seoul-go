@@ -34,14 +34,3 @@
   bottom: calc(var(--sg-spacing-8) + var(--sg-safe-area-bottom));
   display: flex;
 }
-.exploration-marker-error {
-  position: absolute;
-  right: var(--sg-spacing-4);
-  bottom: var(--sg-spacing-4);
-  z-index: 4;
-  max-width: calc(100% - var(--sg-spacing-8));
-  padding: var(--sg-spacing-2);
-  background: var(--sg-color-bg-floating);
-  color: var(--sg-color-text-default);
-  font-size: var(--sg-font-size-3);
-}

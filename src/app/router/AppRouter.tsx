@@ -71,7 +71,6 @@ function DistrictExplorationRouteContent({
       initialCenter={initialCenter}
       onAddPlaceToCourse={handleAddPlaceToCourse}
       placeMarkers={placeMarkers}
-      placeMarkerPresentation="image-year"
       linkedPlaceMarkers={linked.markers}
       hasLinkedPlaceReference={linked.selected !== null}
       onActivateLinkedPlaces={linked.activate}

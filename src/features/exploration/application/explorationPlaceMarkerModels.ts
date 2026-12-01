@@ -26,10 +26,7 @@ export type PlaceMarkerModelStates = ReadonlyMap<string, PlaceMarkerModelState>;
 
 export type PlaceMarkerModelPartition = {
   modelFeatures: MapMarkerFeature[];
-  symbolMarkers: MapMarkerFeatureCollection;
 };
-
-type PlaceMarkerPlacement = "model" | "symbol" | "hidden";
 
 const placeMarkerModelCache = new Map<string, Promise<PlaceMarkerModel | null>>();
 
@@ -106,17 +103,16 @@ export function collectPlaceMarkerModelUrls(collection: MapMarkerFeatureCollecti
   return [...urls];
 }
 
-function resolvePlaceMarkerPlacement(
+function isReadyPlaceMarkerModel(
   feature: MapMarkerFeature,
   states: PlaceMarkerModelStates,
   isModelLayerAvailable: boolean
-): PlaceMarkerPlacement {
+): boolean {
   const url = feature.properties.markerModelUrl;
 
-  if (!url) return "symbol";
-  if (isModelLayerAvailable && states.get(url)?.status === "ready") return "model";
+  if (!url || !isModelLayerAvailable) return false;
 
-  return "hidden";
+  return states.get(url)?.status === "ready";
 }
 
 export function partitionPlaceMarkersByModel(
@@ -124,21 +120,11 @@ export function partitionPlaceMarkersByModel(
   states: PlaceMarkerModelStates,
   isModelLayerAvailable: boolean
 ): PlaceMarkerModelPartition {
-  const modelFeatures: MapMarkerFeature[] = [];
-  const symbolFeatures: MapMarkerFeature[] = [];
-
-  for (const feature of collection.features) {
-    const placement = resolvePlaceMarkerPlacement(feature, states, isModelLayerAvailable);
-    if (placement === "model") modelFeatures.push(feature);
-    if (placement === "symbol") symbolFeatures.push(feature);
-  }
-
-  const symbolMarkers =
-    symbolFeatures.length === collection.features.length
-      ? collection
-      : { ...collection, features: symbolFeatures };
-
-  return { modelFeatures, symbolMarkers };
+  return {
+    modelFeatures: collection.features.filter((feature) =>
+      isReadyPlaceMarkerModel(feature, states, isModelLayerAvailable)
+    ),
+  };
 }
 
 export function calculatePlaceMarkerModelScale(zoomLevel: number): number {

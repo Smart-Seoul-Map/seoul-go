@@ -9,7 +9,6 @@ import type { CharacterDirection } from "@shared/lib/character/characterDirectio
 import { useKeyboardCharacterDirection } from "@shared/lib/character/useKeyboardCharacterDirection";
 import type { MapMarkerFeatureCollection } from "@shared/lib/maplibre/mapMarkerFeature";
 import { createEmptyMapMarkerFeatureCollection } from "@shared/lib/maplibre/mapMarkerFeature";
-import { AppCaption } from "@shared/ui/typography";
 import { AppVirtualJoystick } from "@shared/ui/virtual-joystick";
 import { useIsMobileViewport } from "@shared/lib/responsive/useIsMobileViewport";
 
@@ -27,11 +26,7 @@ import {
   type PlaceMarkerModelLayer,
 } from "../application/explorationPlaceMarkerModelLayer";
 import { partitionPlaceMarkersByModel } from "../application/explorationPlaceMarkerModels";
-import {
-  addExplorationPlaceMarkersLayer,
-  type ExplorationPlaceMarkerSelection,
-  updateExplorationPlaceMarkersSource,
-} from "../application/explorationPlaceMarkers";
+import type { ExplorationPlaceMarkerSelection } from "../application/explorationPlaceMarkers";
 import { useCharacterMovementController } from "../application/useCharacterMovementController";
 import { useOffscreenMarkerIndicators } from "../application/useOffscreenMarkerIndicators";
 import { usePlaceMarkerModels } from "../application/usePlaceMarkerModels";
@@ -59,7 +54,6 @@ type ExplorationMapProps = {
   onPlaceMarkerSelect?: (place: ExplorationPlaceMarkerSelection) => void;
   placeMarkers?: MapMarkerFeatureCollection;
   linkedPlaceMarkers?: MapMarkerFeatureCollection;
-  placeMarkerPresentation?: "treasure" | "image-year";
   revealedPlaceIds?: ReadonlySet<string>;
 };
 
@@ -78,7 +72,6 @@ export function ExplorationMap({
   onPlaceMarkerSelect,
   placeMarkers = createEmptyMapMarkerFeatureCollection(),
   linkedPlaceMarkers = EMPTY_MARKERS,
-  placeMarkerPresentation = "treasure",
   revealedPlaceIds = new Set(),
 }: ExplorationMapProps): ReactElement {
   const containerRef = useRef<HTMLDivElement | null>(null);
@@ -86,7 +79,6 @@ export function ExplorationMap({
   const mapRef = useRef<maplibregl.Map | null>(null);
   const [markerMap, setMarkerMap] = useState<maplibregl.Map | null>(null);
   const [mapZoomLevel, setMapZoomLevel] = useState<number | null>(null);
-  const [markerLoadFailed, setMarkerLoadFailed] = useState(false);
   const [isModelLayerAvailable, setIsModelLayerAvailable] = useState(true);
   const initialPosition = useMemo(() => initialCenter ?? DEFAULT_INITIAL_CENTER, [initialCenter]);
   const districtBoundary = useMemo(() => getExplorationDistrictBoundary(districtId), [districtId]);
@@ -100,17 +92,14 @@ export function ExplorationMap({
           },
     [placeMarkers, linkedPlaceMarkers]
   );
-  const treasureMarkers =
-    placeMarkerPresentation === "treasure" ? arrivalMarkers : linkedPlaceMarkers;
-  const markerModelStates = usePlaceMarkerModels(treasureMarkers);
-  const { modelFeatures, symbolMarkers } = useMemo(
-    () => partitionPlaceMarkersByModel(treasureMarkers, markerModelStates, isModelLayerAvailable),
-    [treasureMarkers, markerModelStates, isModelLayerAvailable]
+  const markerModelStates = usePlaceMarkerModels(linkedPlaceMarkers);
+  const { modelFeatures } = useMemo(
+    () =>
+      partitionPlaceMarkersByModel(linkedPlaceMarkers, markerModelStates, isModelLayerAvailable),
+    [linkedPlaceMarkers, markerModelStates, isModelLayerAvailable]
   );
   const placeMarkersRef = useRef(arrivalMarkers);
   placeMarkersRef.current = arrivalMarkers;
-  const symbolMarkersRef = useRef(symbolMarkers);
-  symbolMarkersRef.current = symbolMarkers;
   const modelFeaturesRef = useRef(modelFeatures);
   modelFeaturesRef.current = modelFeatures;
   const markerModelStatesRef = useRef(markerModelStates);
@@ -168,7 +157,7 @@ export function ExplorationMap({
   const characterMovementRef = useRef(characterMovement);
   characterMovementRef.current = characterMovement;
   const offscreenIndicators = useOffscreenMarkerIndicators({
-    isEnabled: placeMarkerPresentation === "image-year",
+    isEnabled: true,
     map: markerMap,
     placeMarkers,
     revealedPlaceIds,
@@ -275,14 +264,6 @@ export function ExplorationMap({
 
     map.on("load", () => {
       addExplorationDistrictBoundaryLayers(map, districtBoundary);
-      if (placeMarkerPresentation === "treasure") {
-        void addExplorationPlaceMarkersLayer(map, {
-          getPlaceMarkers: () => symbolMarkersRef.current,
-          isActive: () => mapRef.current === map,
-        }).catch(() => {
-          if (mapRef.current === map) setMarkerLoadFailed(true);
-        });
-      }
       if (map.getLayer(modelLayer.id)) map.moveLayer(modelLayer.id);
       else addModelLayer();
     });
@@ -302,72 +283,16 @@ export function ExplorationMap({
       modelLayerRef.current = null;
       setMarkerMap(null);
     };
-  }, [districtBoundary, initialPosition, onMapMoveRequest, placeMarkerPresentation]);
-
-  useEffect(() => {
-    const map = mapRef.current;
-
-    if (!map || placeMarkerPresentation !== "treasure") {
-      return;
-    }
-
-    const updateSource = () => updateExplorationPlaceMarkersSource(map, symbolMarkersRef.current);
-
-    if (map.isStyleLoaded()) {
-      updateSource();
-      return;
-    }
-
-    map.once("load", updateSource);
-    return () => {
-      map.off("load", updateSource);
-    };
-  }, [symbolMarkers, placeMarkerPresentation]);
+  }, [districtBoundary, initialPosition, onMapMoveRequest]);
 
   useEffect(() => {
     modelLayerRef.current?.setMarkers(modelFeatures, markerModelStates, revealedPlaceIds);
   }, [modelFeatures, markerModelStates, revealedPlaceIds]);
 
-  useEffect(() => {
-    if (!markerMap || placeMarkerPresentation !== "image-year") return;
-    let active = true;
-    const update = async () => {
-      if (symbolMarkersRef.current.features.length > 0) {
-        await addExplorationPlaceMarkersLayer(markerMap, {
-          getPlaceMarkers: () => symbolMarkersRef.current,
-          isActive: () => mapRef.current === markerMap,
-        });
-      }
-      if (active && mapRef.current === markerMap) {
-        updateExplorationPlaceMarkersSource(markerMap, symbolMarkersRef.current);
-        setMarkerLoadFailed(false);
-      }
-    };
-    const onLoad = () => {
-      void update().catch(() => {
-        if (active && mapRef.current === markerMap) setMarkerLoadFailed(true);
-      });
-    };
-    if (markerMap.isStyleLoaded()) onLoad();
-    else markerMap.once("load", onLoad);
-    return () => {
-      active = false;
-      markerMap.off("load", onLoad);
-    };
-  }, [markerMap, symbolMarkers, placeMarkerPresentation]);
-
   return (
     <div className="map-canvas-stack" data-mobile={isMobileViewport}>
       <div ref={containerRef} aria-label="서울 지도" className="map-view" />
-      {markerLoadFailed && (
-        <p className="exploration-marker-error" role="alert">
-          <AppCaption as="span" tone="danger">
-            장소 마커를 불러오지 못했어요.
-          </AppCaption>
-        </p>
-      )}
       {markerMap &&
-        placeMarkerPresentation === "image-year" &&
         placeMarkers.features.map((feature) => (
           <ExplorationImageYearMarker
             key={feature.id}

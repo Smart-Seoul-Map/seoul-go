@@ -19,7 +19,6 @@ import { AppButton } from "@shared/ui/button";
 import { useIsMobileViewport } from "@shared/lib/responsive/useIsMobileViewport";
 
 import type { ExplorationPlaceMarkerSelection } from "../application/explorationPlaceMarkers";
-import { createRevealedPlaceMarkers } from "../application/explorationPlaceMarkerReveal";
 import {
   createStampCourseToastMessage,
   type AddExplorationPlaceToCourseResultStatus,
@@ -66,7 +65,6 @@ type ExplorationPageProps = {
     place: ExplorationPlaceMarkerSelection
   ) => AddExplorationPlaceToCourseResultStatus;
   placeMarkers?: MapMarkerFeatureCollection;
-  placeMarkerPresentation?: "treasure" | "image-year";
   themeProgressItems: readonly ExplorationThemePlaceVisitProgressItem[];
 };
 
@@ -85,7 +83,6 @@ export function ExplorationPage({
   initialCenter,
   onAddPlaceToCourse,
   placeMarkers = createEmptyMapMarkerFeatureCollection(),
-  placeMarkerPresentation,
   themeProgressItems,
 }: ExplorationPageProps): ReactElement {
   const { showToast } = useAppToast();
@@ -138,10 +135,6 @@ export function ExplorationPage({
     returnFocus,
   };
 
-  const displayedPlaceMarkers = useMemo(
-    () => createRevealedPlaceMarkers({ placeMarkers, revealedPlaceIds }),
-    [placeMarkers, revealedPlaceIds]
-  );
   const displayedThemeProgressItems = useMemo(
     () =>
       applyVisitedPlaceCountsToThemeProgressItems({
@@ -150,13 +143,6 @@ export function ExplorationPage({
         visitedPlaceIds: revealedPlaceIds,
       }),
     [placeMarkers, revealedPlaceIds, themeProgressItems]
-  );
-  const displayedLinkedPlaceMarkers = useMemo(
-    () =>
-      linkedPlaceMarkers
-        ? createRevealedPlaceMarkers({ placeMarkers: linkedPlaceMarkers, revealedPlaceIds })
-        : undefined,
-    [linkedPlaceMarkers, revealedPlaceIds]
   );
   const handleAddPlaceToCourse = useCallback(
     (place: ExplorationPlaceMarkerSelection) => {
@@ -183,9 +169,8 @@ export function ExplorationPage({
           onMapMoveRequest={closePanel}
           onCharacterMovingChange={setIsCharacterMoving}
           onPlaceMarkerSelect={selectPlace}
-          placeMarkers={displayedPlaceMarkers}
-          linkedPlaceMarkers={displayedLinkedPlaceMarkers}
-          placeMarkerPresentation={placeMarkerPresentation}
+          placeMarkers={placeMarkers}
+          linkedPlaceMarkers={linkedPlaceMarkers}
           revealedPlaceIds={revealedPlaceIds}
         />
         <div className="exploration-map-notice-actions">

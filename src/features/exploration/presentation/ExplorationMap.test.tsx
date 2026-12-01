@@ -41,9 +41,7 @@ const keyboardDirectionMock = vi.hoisted(() => ({
 }));
 
 const placeMarkerLayerMock = vi.hoisted(() => ({
-  addExplorationPlaceMarkersLayer: vi.fn(),
   getExplorationPlaceMarkerSelection: vi.fn(),
-  updateExplorationPlaceMarkersSource: vi.fn(),
 }));
 
 const modelLayerMock = vi.hoisted(() => ({
@@ -219,7 +217,6 @@ function createPlaceMarkers(name: string): MapMarkerFeatureCollection {
           id: "place-1",
           imageUrl: "",
           markerColor: "#212529",
-          markerImage: "black_closed_box",
           name,
           themeId: "theme-1",
           themeName: "Theme",
@@ -239,13 +236,10 @@ function createModelMarkers(
       geometry: { coordinates, type: "Point" },
       id,
       properties: {
-        closedMarkerImage: "red_closed_box",
         id,
         imageUrl: "",
         markerColor: "#c92a2a",
-        markerImage: "red_closed_box",
         name: id,
-        openMarkerImage: "red_open_box",
         themeId: "100032",
         themeName: "Theme",
         ...(url ? { markerModelUrl: url } : {}),
@@ -283,7 +277,6 @@ beforeEach(() => {
   modelLayerMock.layers.length = 0;
   modelLayerMock.loadPlaceMarkerModel.mockResolvedValue(null);
   characterMovementMock.onFrame = null;
-  placeMarkerLayerMock.addExplorationPlaceMarkersLayer.mockResolvedValue(undefined);
   keyboardDirectionMock.disabled = false;
   keyboardDirectionMock.onDirectionChange = null;
 });
@@ -291,80 +284,24 @@ beforeEach(() => {
 afterEach(cleanup);
 
 describe("ExplorationMap", () => {
-  test("reports a linked marker asset failure without an unhandled rejection", async () => {
+  test("replaces linked places without reconstructing the Edition map", async () => {
     vi.stubGlobal("WebGLRenderingContext", class {});
-    placeMarkerLayerMock.addExplorationPlaceMarkersLayer.mockRejectedValueOnce(
-      new Error("asset failed")
-    );
-    const view = render(
-      <ExplorationMap
-        placeMarkerPresentation="image-year"
-        linkedPlaceMarkers={createPlaceMarkers("Linked")}
-      />
-    );
-    await act(async () => {
-      maplibreMock.instances.at(-1)?.emit("load");
-    });
-    expect(view.getByRole("alert").textContent).toContain("마커");
-  });
-  test("adds and replaces linked treasures without reconstructing the Edition map", async () => {
-    vi.stubGlobal("WebGLRenderingContext", class {});
-    placeMarkerLayerMock.addExplorationPlaceMarkersLayer.mockResolvedValue(undefined);
     const base = createPlaceMarkers("Edition");
     const first = createPlaceMarkers("Linked A");
     const second = createPlaceMarkers("Linked B");
-    const view = render(
-      <ExplorationMap
-        placeMarkers={base}
-        placeMarkerPresentation="image-year"
-        linkedPlaceMarkers={first}
-      />
-    );
+    const view = render(<ExplorationMap placeMarkers={base} linkedPlaceMarkers={first} />);
     const instanceCount = maplibreMock.instances.length;
     const map = maplibreMock.instances.at(-1);
     await act(async () => {
       map?.emit("load");
     });
-    expect(placeMarkerLayerMock.updateExplorationPlaceMarkersSource).toHaveBeenLastCalledWith(
-      expect.anything(),
-      first
-    );
-    view.rerender(
-      <ExplorationMap
-        placeMarkers={base}
-        placeMarkerPresentation="image-year"
-        linkedPlaceMarkers={second}
-      />
-    );
+    view.rerender(<ExplorationMap placeMarkers={base} linkedPlaceMarkers={second} />);
     await act(async () => {
       map?.emit("load");
     });
     expect(maplibreMock.instances).toHaveLength(instanceCount);
-    expect(placeMarkerLayerMock.updateExplorationPlaceMarkersSource).toHaveBeenLastCalledWith(
-      expect.anything(),
-      second
-    );
     expect(view.getAllByTestId("edition-marker")).toHaveLength(1);
   });
-  test("passes the latest place markers to the marker layer setup", () => {
-    vi.stubGlobal("WebGLRenderingContext", class {});
-    placeMarkerLayerMock.addExplorationPlaceMarkersLayer.mockResolvedValue(undefined);
-    const firstPlaceMarkers = createPlaceMarkers("처음 장소");
-    const nextPlaceMarkers = createPlaceMarkers("다음 장소");
-    const { rerender } = render(<ExplorationMap placeMarkers={firstPlaceMarkers} />);
-    const map = maplibreMock.instances[0];
-
-    act(() => {
-      map.emit("load");
-    });
-    rerender(<ExplorationMap placeMarkers={nextPlaceMarkers} />);
-
-    const markerLayerOptions =
-      placeMarkerLayerMock.addExplorationPlaceMarkersLayer.mock.calls[0]?.[1];
-
-    expect(markerLayerOptions.getPlaceMarkers()).toBe(nextPlaceMarkers);
-  });
-
   test("moves the character when a place marker is clicked", () => {
     vi.stubGlobal("WebGLRenderingContext", class {});
     const onMapMoveRequest = vi.fn();
@@ -435,11 +372,13 @@ describe("ExplorationMap", () => {
     expect(map?.addLayer).toHaveBeenCalledWith(modelLayerMock.layers[0]);
   });
 
-  test("draws ready models in the model layer and keeps only model-less markers as symbols", async () => {
+  test("draws only ready linked models in the model layer", async () => {
     vi.stubGlobal("WebGLRenderingContext", class {});
     mockModelLoading();
     const revealedPlaceIds = new Set(["ready"]);
-    render(<ExplorationMap placeMarkers={MODEL_MARKERS} revealedPlaceIds={revealedPlaceIds} />);
+    render(
+      <ExplorationMap linkedPlaceMarkers={MODEL_MARKERS} revealedPlaceIds={revealedPlaceIds} />
+    );
     const map = maplibreMock.instances.at(-1);
 
     await act(async () => {
@@ -450,14 +389,6 @@ describe("ExplorationMap", () => {
     });
 
     expect(modelLayerMock.loadPlaceMarkerModel).toHaveBeenCalledTimes(3);
-    const lastSourceMarkers =
-      placeMarkerLayerMock.updateExplorationPlaceMarkersSource.mock.calls.at(
-        -1
-      )?.[1] as MapMarkerFeatureCollection;
-    expect(featureIds(lastSourceMarkers)).toEqual(["plain"]);
-    const markerLayerOptions =
-      placeMarkerLayerMock.addExplorationPlaceMarkersLayer.mock.calls[0]?.[1];
-    expect(featureIds(markerLayerOptions.getPlaceMarkers())).toEqual(["plain"]);
     const [modelFeatures, states, revealed] =
       modelLayerMock.layers[0]?.setMarkers.mock.calls.at(-1) ?? [];
     expect(featureIds(modelFeatures)).toEqual(["ready"]);
@@ -471,7 +402,7 @@ describe("ExplorationMap", () => {
   test("hides model markers when the model layer is unavailable", async () => {
     vi.stubGlobal("WebGLRenderingContext", class {});
     mockModelLoading();
-    render(<ExplorationMap placeMarkers={MODEL_MARKERS} />);
+    render(<ExplorationMap linkedPlaceMarkers={MODEL_MARKERS} />);
     const map = maplibreMock.instances.at(-1);
     await act(async () => {
       map?.emit("load");
@@ -482,15 +413,7 @@ describe("ExplorationMap", () => {
       map?.emit("load");
     });
 
-    const markerLayerOptions =
-      placeMarkerLayerMock.addExplorationPlaceMarkersLayer.mock.calls[0]?.[1];
-    expect(featureIds(markerLayerOptions.getPlaceMarkers())).toEqual(["plain"]);
     expect(modelLayerMock.layers[0]?.setMarkers.mock.calls.at(-1)?.[0]).toEqual([]);
-    const lastSourceMarkers =
-      placeMarkerLayerMock.updateExplorationPlaceMarkersSource.mock.calls.at(
-        -1
-      )?.[1] as MapMarkerFeatureCollection;
-    expect(featureIds(lastSourceMarkers)).toEqual(["plain"]);
   });
 
   test("still opens a place drawn as a GLB model when the character arrives", async () => {
@@ -504,7 +427,10 @@ describe("ExplorationMap", () => {
     );
     const onPlaceMarkerSelect = vi.fn();
     render(
-      <ExplorationMap placeMarkers={MODEL_MARKERS} onPlaceMarkerSelect={onPlaceMarkerSelect} />
+      <ExplorationMap
+        linkedPlaceMarkers={MODEL_MARKERS}
+        onPlaceMarkerSelect={onPlaceMarkerSelect}
+      />
     );
     const map = maplibreMock.instances.at(-1);
     await act(async () => {
@@ -539,7 +465,6 @@ describe("ExplorationMap", () => {
       <ExplorationMap
         initialCenter={position}
         placeMarkers={createModelMarkers([{ id: "edition", coordinates: READY_COORDINATES }])}
-        placeMarkerPresentation="image-year"
         onPlaceMarkerSelect={onPlaceMarkerSelect}
       />
     );
@@ -559,16 +484,5 @@ describe("ExplorationMap", () => {
 
     expect(characterMovementMock.moveTo).toHaveBeenCalledWith(position);
     expect(onPlaceMarkerSelect).toHaveBeenCalledWith(expect.objectContaining({ id: "edition" }));
-  });
-
-  test("does not show the marker failure alert when a GLB model is unavailable", async () => {
-    vi.stubGlobal("WebGLRenderingContext", class {});
-    modelLayerMock.loadPlaceMarkerModel.mockResolvedValue(null);
-    const view = render(<ExplorationMap placeMarkers={MODEL_MARKERS} />);
-    await act(async () => {
-      maplibreMock.instances.at(-1)?.emit("load");
-    });
-
-    expect(view.queryByRole("alert")).toBeNull();
   });
 });
