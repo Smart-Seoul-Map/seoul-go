@@ -4,6 +4,7 @@ import type { Meta, StoryObj } from "@storybook/react-vite";
 import { AppBadge } from "../badge";
 import { AppButton } from "../button";
 import { AppTabs, AppTabsRoot, type AppTabsRootProps } from ".";
+import hachiImage from "../../../assets/characters/hachi.png";
 
 const meta = {
   title: "Shared/UI/AppTabs",
@@ -44,25 +45,25 @@ export const Default: Story = {
   ),
 };
 
-// Existing local marker assets keep this composition example independent of the API.
+// A local character image keeps this composition example independent of the API.
 const places = [
   {
     id: "place-a",
     year: "2025",
     name: "해방촌 신흥시장",
-    image: "/images/place-markers/blue_closed_box.png",
+    image: hachiImage,
   },
   {
     id: "place-b",
     year: "2026",
     name: "리움미술관",
-    image: "/images/place-markers/red_closed_box.png",
+    image: hachiImage,
   },
   {
     id: "place-c",
     year: "2026",
     name: "서대문형무소 역사관",
-    image: "/images/place-markers/purple_closed_box.png",
+    image: hachiImage,
   },
 ];
 
@@ -72,7 +73,7 @@ export const PlaceCards: Story = {
     docs: {
       description: {
         story:
-          "이미지·연도·이름을 조합한 예제입니다. 이미지는 기존 보물상자 자산을 사용하며 실제 장소 사진이 아닙니다.",
+          "이미지·연도·이름을 조합한 예제입니다. 이미지는 캐릭터 이미지를 사용하며 실제 장소 사진이 아닙니다.",
       },
     },
   },

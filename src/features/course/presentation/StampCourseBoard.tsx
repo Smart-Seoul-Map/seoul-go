@@ -1,9 +1,9 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 
-import { assetUrl } from "@shared/lib/asset/assetUrl";
 import { AppBadge } from "@shared/ui/badge";
 import { AppButton } from "@shared/ui/button";
 
+import hachiImage from "../../../assets/characters/hachi.png";
 import stampSealEmptyImage from "../../../assets/course/stamp-seal-empty.png";
 import type { SavedStampCoursePlace } from "../domain/stampCourse";
 import { createStampCourseSlots } from "../domain/stampCourseSlots";
@@ -40,14 +40,7 @@ function StampCourseSealContent({
   }
 
   if (isFilled) {
-    return (
-      <img
-        className="StampCourseSealImage"
-        src={assetUrl("images/seoul-characters/hachi.png")}
-        alt=""
-        draggable={false}
-      />
-    );
+    return <img className="StampCourseSealImage" src={hachiImage} alt="" draggable={false} />;
   }
 
   return (

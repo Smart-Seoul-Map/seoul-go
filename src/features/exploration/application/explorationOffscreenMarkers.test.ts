@@ -12,13 +12,10 @@ function createFeature(id: string, coordinates: [number, number]): MapMarkerFeat
     geometry: { coordinates, type: "Point" },
     id,
     properties: {
-      closedMarkerImage: "blue_closed_box",
       id,
       imageUrl: "",
       markerColor: "#1971c2",
-      markerImage: "blue_closed_box",
       name: `장소 ${id}`,
-      openMarkerImage: "blue_open_box",
       themeId: "1786321258890",
       themeName: "서울에디션25",
     },

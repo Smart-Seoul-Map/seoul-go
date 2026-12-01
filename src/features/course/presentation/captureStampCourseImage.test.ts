@@ -7,7 +7,7 @@ vi.mock("html-to-image", () => ({ toBlob: toBlobMock }));
 const PHOTO_A = "https://img.daum-kg.net/a.png";
 const PHOTO_B = "https://culture.seoul.go.kr/b.jpg";
 const SAME_ORIGIN_PHOTO = "/images/local.png";
-const HACHI_SRC = /\/images\/seoul-characters\/hachi\.png$/;
+const HACHI_SRC = /\/assets\/characters\/hachi.*\.png$/;
 const PNG_BYTES = new Uint8Array([137, 80, 78, 71]);
 const PNG_DATA_URL = "data:image/png;base64,iVBORw==";
 

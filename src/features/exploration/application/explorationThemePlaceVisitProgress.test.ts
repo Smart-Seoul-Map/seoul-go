@@ -75,13 +75,10 @@ function createPlaceMarker({ id, themeId }: { id: string; themeId: string }) {
     geometry: { coordinates: [126.9, 37.5] as [number, number], type: "Point" as const },
     id,
     properties: {
-      closedMarkerImage: "closed_box",
       id,
       imageUrl: "",
       markerColor: "#1971c2",
-      markerImage: "closed_box",
       name: id,
-      openMarkerImage: "open_box",
       themeId,
       themeName: themeId,
     },

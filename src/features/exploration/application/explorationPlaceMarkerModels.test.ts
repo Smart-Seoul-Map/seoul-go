@@ -65,9 +65,6 @@ function createFeature(id: string, markerModelUrl?: string): MapMarkerFeature {
       themeId: "100032",
       themeName: "Theme",
       markerColor: "#c92a2a",
-      closedMarkerImage: "red_closed_box",
-      markerImage: "red_closed_box",
-      openMarkerImage: "red_open_box",
       ...(markerModelUrl ? { markerModelUrl } : {}),
     },
   };
@@ -188,7 +185,7 @@ describe("partitionPlaceMarkersByModel", () => {
     ["/pending.glb", { status: "pending" }],
   ]);
 
-  test("routes ready models to the model layer, keeps model-less markers as symbols and hides the rest", () => {
+  test("routes only ready models to the model layer and hides the rest", () => {
     const collection = createCollection([
       createFeature("no-url"),
       createFeature("ready", "/ready.glb"),
@@ -197,11 +194,9 @@ describe("partitionPlaceMarkersByModel", () => {
       createFeature("unknown", "/unknown.glb"),
     ]);
 
-    const { modelFeatures, symbolMarkers } = partitionPlaceMarkersByModel(collection, states, true);
+    const { modelFeatures } = partitionPlaceMarkersByModel(collection, states, true);
 
     expect(modelFeatures.map((feature) => feature.id)).toEqual(["ready"]);
-    expect(symbolMarkers.type).toBe("FeatureCollection");
-    expect(symbolMarkers.features.map((feature) => feature.id)).toEqual(["no-url"]);
   });
 
   test("hides every model marker when the model layer is unavailable", () => {
@@ -211,22 +206,9 @@ describe("partitionPlaceMarkersByModel", () => {
       createFeature("no-url"),
     ]);
 
-    const { modelFeatures, symbolMarkers } = partitionPlaceMarkersByModel(
-      collection,
-      states,
-      false
-    );
+    const { modelFeatures } = partitionPlaceMarkersByModel(collection, states, false);
 
     expect(modelFeatures).toEqual([]);
-    expect(symbolMarkers.features.map((feature) => feature.id)).toEqual(["no-url"]);
-  });
-
-  test("keeps the same collection when no marker has a model", () => {
-    const collection = createCollection([createFeature("a"), createFeature("b")]);
-
-    expect(partitionPlaceMarkersByModel(collection, new Map(), true).symbolMarkers).toBe(
-      collection
-    );
   });
 });
 

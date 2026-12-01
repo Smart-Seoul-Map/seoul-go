@@ -1,11 +1,11 @@
 import { useId, useState, type ReactElement } from "react";
-import { assetUrl } from "@shared/lib/asset/assetUrl";
 import { AppBox } from "@shared/ui/box";
 import { AppHeading, AppText } from "@shared/ui/typography";
 import {
   PlaceDetailExternalLink,
   type PlaceDetailExternalLinkProps,
 } from "./PlaceDetailExternalLink";
+import hachiImage from "../../../assets/characters/hachi.png";
 import "./place-detail-card.css";
 
 export type PlaceDetailCardProps = {
@@ -27,7 +27,7 @@ function PlaceImage({ image }: Pick<PlaceDetailCardProps, "image">): ReactElemen
         <img src={image.src} alt={image.alt} onError={() => setFailedSrc(image.src)} />
       ) : (
         <div className="PlaceDetailImageFallback">
-          <img src={assetUrl("images/seoul-characters/hachi.png")} alt="" aria-hidden="true" />
+          <img src={hachiImage} alt="" aria-hidden="true" />
           <AppText as="span" role="detailSupporting" tone="muted">
             이미지 준비중
           </AppText>

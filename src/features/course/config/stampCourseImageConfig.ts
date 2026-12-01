@@ -1,5 +1,7 @@
+import hachiImage from "../../../assets/characters/hachi.png";
+
 export const STAMP_COURSE_IMAGE_REQUEST_TIMEOUT_MS = 20000;
-export const STAMP_COURSE_IMAGE_FALLBACK_PATH = "images/seoul-characters/hachi.png";
+export const STAMP_COURSE_IMAGE_FALLBACK_URL = hachiImage;
 
 const PLACE_IMAGE_PROXY_OFF = "off";
 

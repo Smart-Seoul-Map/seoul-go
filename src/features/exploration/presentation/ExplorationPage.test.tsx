@@ -320,13 +320,10 @@ function createPlaceMarkers(): MapMarkerFeatureCollection {
         geometry: { coordinates: [126.9, 37.5], type: "Point" },
         id: "place-1",
         properties: {
-          closedMarkerImage: "blue_closed_box",
           id: "place-1",
           imageUrl: "",
           markerColor: "#1971c2",
-          markerImage: "blue_closed_box",
           name: "place-1",
-          openMarkerImage: "blue_open_box",
           themeId: "night",
           themeName: "Night",
         },

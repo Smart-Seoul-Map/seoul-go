@@ -79,9 +79,6 @@ function createFeature(
       themeId: "100032",
       themeName: "Theme",
       markerColor: "#c92a2a",
-      closedMarkerImage: "red_closed_box",
-      markerImage: "red_closed_box",
-      openMarkerImage: "red_open_box",
       ...(markerModelUrl ? { markerModelUrl } : {}),
     },
   };
