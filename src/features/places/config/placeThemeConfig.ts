@@ -1,7 +1,8 @@
 import { PLACE_THEME_MARKERS } from "@shared/constants/placeThemeMarker";
+import { assetUrl } from "@shared/lib/asset/assetUrl";
 
 export const SEOUL_EDITION25_THEME_ID = "1786321258890";
-export const PLACE_MARKER_MODEL_BASE_PATH = "/models/markers";
+export const PLACE_MARKER_MODEL_BASE_PATH = assetUrl("models/markers");
 
 export const SMART_SEOUL_PLACE_THEMES = [
   {

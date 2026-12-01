@@ -1,5 +1,6 @@
 import { useLayoutEffect, useRef, useState, type KeyboardEvent, type ReactElement } from "react";
 
+import { assetUrl } from "@shared/lib/asset/assetUrl";
 import { AppBadge } from "@shared/ui/badge";
 import { AppButton } from "@shared/ui/button";
 
@@ -42,7 +43,7 @@ function StampCourseSealContent({
     return (
       <img
         className="StampCourseSealImage"
-        src="/images/seoul-characters/hachi.png"
+        src={assetUrl("images/seoul-characters/hachi.png")}
         alt=""
         draggable={false}
       />

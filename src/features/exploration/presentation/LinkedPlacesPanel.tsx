@@ -2,6 +2,7 @@ import { useState, type ReactElement } from "react";
 
 import { getSelectionYearBadgeTone } from "@shared/constants/selectionYearBadge";
 import { track } from "@shared/lib/analytics/analytics";
+import { assetUrl } from "@shared/lib/asset/assetUrl";
 import { AppBadge } from "@shared/ui/badge";
 import { AppButton } from "@shared/ui/button";
 import { AppTabs } from "@shared/ui/tabs";
@@ -37,7 +38,11 @@ function ReferenceImage({ imageUrl }: { imageUrl?: string }): ReactElement {
       width={64}
       height={64}
       draggable={false}
-      src={imageUrl && imageUrl !== failedSrc ? imageUrl : "/images/seoul-characters/hachi.png"}
+      src={
+        imageUrl && imageUrl !== failedSrc
+          ? imageUrl
+          : assetUrl("images/seoul-characters/hachi.png")
+      }
       onError={() => setFailedSrc(imageUrl)}
     />
   );

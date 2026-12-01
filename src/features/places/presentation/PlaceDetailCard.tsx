@@ -1,4 +1,5 @@
 import { useId, useState, type ReactElement } from "react";
+import { assetUrl } from "@shared/lib/asset/assetUrl";
 import { AppBox } from "@shared/ui/box";
 import { AppHeading, AppText } from "@shared/ui/typography";
 import {
@@ -26,7 +27,7 @@ function PlaceImage({ image }: Pick<PlaceDetailCardProps, "image">): ReactElemen
         <img src={image.src} alt={image.alt} onError={() => setFailedSrc(image.src)} />
       ) : (
         <div className="PlaceDetailImageFallback">
-          <img src="/images/seoul-characters/hachi.png" alt="" aria-hidden="true" />
+          <img src={assetUrl("images/seoul-characters/hachi.png")} alt="" aria-hidden="true" />
           <AppText as="span" role="detailSupporting" tone="muted">
             이미지 준비중
           </AppText>

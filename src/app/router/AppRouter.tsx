@@ -2,9 +2,9 @@ import { useMemo, type ReactElement } from "react";
 import {
   Navigate,
   RouterProvider,
-  createBrowserRouter,
   useParams,
   useSearchParams,
+  type RouteObject,
 } from "react-router-dom";
 
 import { App } from "@app/App";
@@ -28,6 +28,7 @@ import { EntryExplorationRoute } from "./EntryExplorationRoute";
 import { ExplorationPlacePanel } from "./ExplorationPlacePanel";
 import { useLinkedPlaceExploration } from "./useLinkedPlaceExploration";
 import { ExplorationMapNotice } from "./ExplorationMapNotice";
+import { selectAppRouterFactory } from "./selectAppRouterFactory";
 
 const explorationPageSlots = {
   renderMapFooter: (onOpenCourse: () => void) => <StampCourseSummary onOpen={onOpenCourse} />,
@@ -110,7 +111,7 @@ function DistrictExplorationRoute(): ReactElement {
   return <ExplorationRoute key={district.id} target={createDistrictExplorationTarget(district)} />;
 }
 
-const appRouter = createBrowserRouter([
+export const appRoutes: RouteObject[] = [
   {
     path: PATH.HOME,
     element: <App />,
@@ -133,7 +134,10 @@ const appRouter = createBrowserRouter([
       },
     ],
   },
-]);
+];
+
+const createAppRouter = selectAppRouterFactory(import.meta.env.VITE_ROUTER_MODE);
+const appRouter = createAppRouter(appRoutes);
 
 export function AppRouter(): ReactElement {
   return <RouterProvider router={appRouter} />;

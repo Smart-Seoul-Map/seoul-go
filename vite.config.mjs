@@ -2,6 +2,7 @@ import { resolve } from "node:path";
 import { fileURLToPath } from "node:url";
 
 import react from "@vitejs/plugin-react";
+import { loadEnv } from "vite";
 import { defineConfig } from "vitest/config";
 
 const fromRoot = (path) => resolve(fileURLToPath(new URL(".", import.meta.url)), path);
@@ -9,24 +10,26 @@ const fromRoot = (path) => resolve(fileURLToPath(new URL(".", import.meta.url)),
 const SMART_SEOUL_TILE_PROXY_PATH = "/api/smart-seoul-map";
 const SMART_SEOUL_PLACE_IMAGE_PROXY_PATH = "/api/place-image";
 const SMART_SEOUL_TMS_TILE_BASE_PATH = "/tms";
-const SMART_SEOUL_TMS_MAP_ID = "dawul_kor_normal_3857_20260526";
 const SMART_SEOUL_TILE_ACCEPT_HEADER =
   "image/avif,image/webp,image/apng,image/svg+xml,image/*,*/*;q=0.8";
-const SMART_SEOUL_TMS_TILE_PATH_PATTERN = new RegExp(
-  `^${SMART_SEOUL_TMS_TILE_BASE_PATH}/${SMART_SEOUL_TMS_MAP_ID}/\\d+/\\d+/\\d+\\.png$`
-);
 const SMART_SEOUL_PLACE_IMAGE_FUNCTION_PATH = "/functions/api/place-image.ts";
 const PLACE_IMAGE_UNPIPED_HEADERS = new Set(["content-encoding", "content-length"]);
 
-const rewriteSmartSeoulTileProxyPath = (path) => {
-  const url = new URL(path, "http://localhost");
-  const smartSeoulPath = url.pathname.slice(SMART_SEOUL_TILE_PROXY_PATH.length);
+const createSmartSeoulTileProxyPathRewriter = (mapId) => {
+  const tilePathPattern = new RegExp(
+    `^${SMART_SEOUL_TMS_TILE_BASE_PATH}/${mapId}/\\d+/\\d+/\\d+\\.png$`
+  );
 
-  if (SMART_SEOUL_TMS_TILE_PATH_PATTERN.test(smartSeoulPath)) {
-    return smartSeoulPath;
-  }
+  return (path) => {
+    const url = new URL(path, "http://localhost");
+    const smartSeoulPath = url.pathname.slice(SMART_SEOUL_TILE_PROXY_PATH.length);
 
-  return `${SMART_SEOUL_TMS_TILE_BASE_PATH}/invalid-smart-seoul-tile-request.png`;
+    if (tilePathPattern.test(smartSeoulPath)) {
+      return smartSeoulPath;
+    }
+
+    return `${SMART_SEOUL_TMS_TILE_BASE_PATH}/invalid-smart-seoul-tile-request.png`;
+  };
 };
 
 const smartSeoulPlaceImageProxy = () => ({
@@ -57,9 +60,13 @@ const smartSeoulPlaceImageProxy = () => ({
   },
 });
 
-export default defineConfig(() => {
+export default defineConfig(({ mode }) => {
+  const { VITE_BASE_PATH, VITE_SMART_SEOUL_TMS_MAP_ID } = loadEnv(mode, fromRoot("."), "VITE_");
+  // Same default as src/shared/constants/api.ts and functions/api/smart-seoul-map.
+  const smartSeoulTmsMapId = VITE_SMART_SEOUL_TMS_MAP_ID || "dawul_kor_normal_3857_20260825";
+
   return {
-    base: "/",
+    base: VITE_BASE_PATH || "/",
     envPrefix: ["VITE_", "CF_PAGES_"],
     plugins: [react(), smartSeoulPlaceImageProxy()],
     resolve: {
@@ -84,7 +91,7 @@ export default defineConfig(() => {
               proxyReq.setHeader("Accept", SMART_SEOUL_TILE_ACCEPT_HEADER);
             });
           },
-          rewrite: rewriteSmartSeoulTileProxyPath,
+          rewrite: createSmartSeoulTileProxyPathRewriter(smartSeoulTmsMapId),
         },
       },
     },

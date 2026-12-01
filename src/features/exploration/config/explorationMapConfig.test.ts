@@ -13,6 +13,24 @@ describe("resolveExplorationMapTileSourceConfig", () => {
     });
   });
 
+  it("keeps the dev/Cloudflare proxy path and uses the 20260825 map ID when env is empty", () => {
+    const config = resolveExplorationMapTileSourceConfig({});
+
+    expect(config.smartSeoulMapTileUrlTemplate).toBe(
+      "/api/smart-seoul-map/tms/dawul_kor_normal_3857_20260825/{z}/{y}/{x}.png"
+    );
+  });
+
+  it("calls map.seoul.go.kr TMS tiles directly without the proxy", () => {
+    const config = resolveExplorationMapTileSourceConfig({
+      VITE_SMART_SEOUL_MAP_TILE_PROXY_PATH: "https://map.seoul.go.kr",
+    });
+
+    expect(config.smartSeoulMapTileUrlTemplate).toBe(
+      "https://map.seoul.go.kr/tms/dawul_kor_normal_3857_20260825/{z}/{y}/{x}.png"
+    );
+  });
+
   it("uses custom proxy path when the tile proxy env value is configured", () => {
     const config = resolveExplorationMapTileSourceConfig({
       VITE_SMART_SEOUL_MAP_TILE_PROXY_PATH: "/custom-map-proxy",
@@ -20,7 +38,7 @@ describe("resolveExplorationMapTileSourceConfig", () => {
 
     expect(config).toEqual({
       smartSeoulMapTileUrlTemplate:
-        "/custom-map-proxy/tms/dawul_kor_normal_3857_20260526/{z}/{y}/{x}.png",
+        "/custom-map-proxy/tms/dawul_kor_normal_3857_20260825/{z}/{y}/{x}.png",
     });
   });
 });
