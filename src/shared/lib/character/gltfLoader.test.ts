@@ -7,6 +7,7 @@ const gltfLoaderMock = vi.hoisted(() => ({
 vi.mock("three/examples/jsm/loaders/GLTFLoader.js", () => ({
   GLTFLoader: class {
     load = gltfLoaderMock.load;
+    setMeshoptDecoder = () => this;
   },
 }));
 

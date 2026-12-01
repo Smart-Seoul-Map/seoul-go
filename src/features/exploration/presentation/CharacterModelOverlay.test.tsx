@@ -104,6 +104,7 @@ vi.mock("three", () => {
 vi.mock("three/examples/jsm/loaders/GLTFLoader.js", () => ({
   GLTFLoader: class {
     load = threeMock.load;
+    setMeshoptDecoder = () => this;
   },
 }));
 

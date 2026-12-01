@@ -4,8 +4,8 @@ import path from "node:path";
 import { fileURLToPath } from "node:url";
 import * as THREE from "three";
 
-const SOURCE_MESH_PATH = "public/models/haechi_v1.glb";
-const OUTPUT_DIR = "public/models";
+const SOURCE_MESH_PATH = "assets-src/models/haechi_v1.glb";
+const OUTPUT_DIR = "assets-src/models";
 const DEGREE = Math.PI / 180;
 const SAMPLES_PER_SECOND = 24;
 const RIG_NODE_NAME = "rig";
