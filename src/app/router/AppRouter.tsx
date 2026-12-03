@@ -1,114 +1,27 @@
-import { useMemo, type ReactElement } from "react";
-import {
-  Navigate,
-  RouterProvider,
-  useParams,
-  useSearchParams,
-  type RouteObject,
-} from "react-router-dom";
+import { lazy, Suspense, type ReactElement } from "react";
+import { Navigate, RouterProvider, type RouteObject } from "react-router-dom";
 
 import { App } from "@app/App";
-import { PATH, parseExplorationSpawnCenter } from "@shared/constants/path";
-import { getSeoulDistrictById } from "@shared/constants/seoulDistrict";
+import { PATH } from "@shared/constants/path";
 
-import { StampCoursePanel, StampCourseSummary } from "@features/course";
-import {
-  ExplorationPage,
-  LinkedPlacesPanel,
-  createDistrictExplorationTarget,
-  parseDistrictExplorationTargetIdParam,
-  type DistrictExplorationTarget,
-  type ExplorationPlacePanelProps as ExplorationPlacePanelRenderProps,
-  type ExplorationPanelLifecycleProps,
-} from "@features/exploration";
-
-import { useDistrictExplorationRoutePlaces } from "./useExplorationRoutePlaces";
-import { useAddExplorationPlaceToCourse } from "./useAddExplorationPlaceToCourse";
 import { EntryExplorationRoute } from "./EntryExplorationRoute";
-import { ExplorationPlacePanel } from "./ExplorationPlacePanel";
-import { useLinkedPlaceExploration } from "./useLinkedPlaceExploration";
-import { ExplorationMapNotice } from "./ExplorationMapNotice";
 import { selectAppRouterFactory } from "./selectAppRouterFactory";
 
-const explorationPageSlots = {
-  renderMapFooter: (onOpenCourse: () => void) => <StampCourseSummary onOpen={onOpenCourse} />,
-  renderCoursePanel: (props: ExplorationPanelLifecycleProps) => <StampCoursePanel {...props} />,
-  renderPlacePanel: (props: ExplorationPlacePanelRenderProps) => (
-    <ExplorationPlacePanel key={props.place.id} {...props} />
-  ),
-};
+// 지도 화면(maplibre 포함)은 첫 화면인 인트로에서 쓰지 않으므로 따로 받는다.
+const loadExplorationRoutes = () => import("./ExplorationRoutes");
+const ExplorationRoute = lazy(() =>
+  loadExplorationRoutes().then(({ ExplorationRoute }) => ({ default: ExplorationRoute }))
+);
+const DistrictExplorationRoute = lazy(() =>
+  loadExplorationRoutes().then(({ DistrictExplorationRoute }) => ({
+    default: DistrictExplorationRoute,
+  }))
+);
 
-type ExplorationRouteProps = {
-  target?: DistrictExplorationTarget | null;
-};
-
-function ExplorationRoute({ target = null }: ExplorationRouteProps): ReactElement {
-  return <DistrictExplorationRouteContent target={target} />;
-}
-
-type DistrictExplorationRouteContentProps = {
-  target: DistrictExplorationTarget | null;
-};
-
-function DistrictExplorationRouteContent({
-  target,
-}: DistrictExplorationRouteContentProps): ReactElement {
-  const [searchParams] = useSearchParams();
-  const initialCenter = useMemo(
-    () => parseExplorationSpawnCenter(searchParams) ?? target?.center,
-    [searchParams, target?.center]
-  );
-  const handleAddPlaceToCourse = useAddExplorationPlaceToCourse();
-  const { placeMarkers, themeProgressItems, places, isSuccess } =
-    useDistrictExplorationRoutePlaces(target);
-  const linked = useLinkedPlaceExploration(places);
-
-  return (
-    <ExplorationPage
-      districtId={target?.districtId}
-      {...explorationPageSlots}
-      districtName={target?.districtName}
-      initialCenter={initialCenter}
-      onAddPlaceToCourse={handleAddPlaceToCourse}
-      placeMarkers={placeMarkers}
-      linkedPlaceMarkers={linked.markers}
-      hasLinkedPlaceReference={linked.selected !== null}
-      onActivateLinkedPlaces={linked.activate}
-      renderMapNotice={({ isCharacterMoving }) => (
-        <ExplorationMapNotice
-          initialPlacesReady={isSuccess && places.length > 0}
-          isCharacterMoving={isCharacterMoving}
-          linked={linked}
-        />
-      )}
-      renderLinkedPlacesPanel={(lifecycle) => (
-        <LinkedPlacesPanel
-          {...lifecycle}
-          references={linked.references}
-          selected={linked.selected}
-          places={linked.places}
-          isLoading={linked.isLoading}
-          isError={linked.isError}
-          onSelect={linked.select}
-          onRetry={linked.retry}
-        />
-      )}
-      themeProgressItems={themeProgressItems}
-    />
-  );
-}
-
-function DistrictExplorationRoute(): ReactElement {
-  const { districtId } = useParams();
-  const parsedDistrictId = parseDistrictExplorationTargetIdParam(districtId);
-  const district = parsedDistrictId ? getSeoulDistrictById(parsedDistrictId) : null;
-
-  if (!district) {
-    return <Navigate to={PATH.HOME} replace />;
-  }
-
-  return <ExplorationRoute key={district.id} target={createDistrictExplorationTarget(district)} />;
-}
+// 첫 화면을 다 받은 뒤 지도 화면 코드를 미리 받아 둬서 구 지도로 넘어갈 때 기다리지 않게 한다.
+window.addEventListener("load", () => void loadExplorationRoutes().catch(() => {}), {
+  once: true,
+});
 
 export const appRoutes: RouteObject[] = [
   {
@@ -121,11 +34,19 @@ export const appRoutes: RouteObject[] = [
       },
       {
         path: PATH.DISTRICT_EXPLORATION,
-        element: <DistrictExplorationRoute />,
+        element: (
+          <Suspense fallback={null}>
+            <DistrictExplorationRoute />
+          </Suspense>
+        ),
       },
       {
         path: PATH.EXPLORATION,
-        element: <ExplorationRoute />,
+        element: (
+          <Suspense fallback={null}>
+            <ExplorationRoute />
+          </Suspense>
+        ),
       },
       {
         path: "*",
