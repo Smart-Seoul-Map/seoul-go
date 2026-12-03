@@ -16,7 +16,8 @@
 
 공통 코드는 특정 에셋, 카메라 각도, 도착 판정, 자치구를 알지 않는다.
 다른 페이지에서는 자기 에셋과 배치 설정을 전달한다. 인트로 에셋의 실제 파일은
-`src/assets/entry-exploration/intro-atlas.png`와 `intro-atlas.json`이다.
+`src/assets/entry-exploration/intro-atlas.webp`와 `intro-atlas.json`이다.
+webp는 `assets-src/images/entry-exploration/intro-atlas.png` 원본을 품질 85(알파 무손실)로 변환한 것이다.
 
 ## React에서 사용
 

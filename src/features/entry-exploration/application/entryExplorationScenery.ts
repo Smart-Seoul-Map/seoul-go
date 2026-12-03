@@ -3,7 +3,7 @@ import * as THREE from "three";
 import { createAtlasScenery } from "@shared/lib/three/atlasScenery";
 
 import manifest from "../../../assets/entry-exploration/intro-atlas.json";
-import atlasUrl from "../../../assets/entry-exploration/intro-atlas.png";
+import atlasUrl from "../../../assets/entry-exploration/intro-atlas.webp";
 import { ENTRY_EXPLORATION_SCENERY_OBJECTS } from "../config/entryExplorationSceneryObjects";
 import { ENTRY_EXPLORATION_SCENE_CONFIG } from "../config/entryExplorationSceneConfig";
 import type { EntryIntroLayout } from "../config/entryIntroLayout";
